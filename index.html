@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Thumpbox: a bass pedalboard in the browser. Tuner, J-type pickups, compressor, envelope filter and drive.
+  Thumpbox: a bass pedalboard in the browser. Tuner, J-type pickups, compressor, envelope filter, drive and piano.
   A sibling of Tunewarp (https://github.com/ubrowz/tunewarp), with the same panel.
 
   Copyright (c) 2026 Joep Rous. Released under the MIT licence: use it,
@@ -111,6 +111,16 @@
   .chain b{font-size:15px;font-variant-numeric:tabular-nums}
   #lcdStatus.mute{color:#ff8a6a;text-shadow:0 0 10px rgba(255,120,90,.5)}
 
+  /* the tuner, beside the display */
+  .tunerCol{width:104px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:2px 0}
+  .tunerCol .kw .val{font-size:11px}
+  .tunerCol .stomp{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .tunerCol .pled{width:10px;height:10px;border-radius:50%;background:#3a1612;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+  .tunerCol.on .pled{background:var(--led-r);box-shadow:0 0 10px var(--led-r)}
+  .tunerCol .foot{width:42px;height:42px}
+  .tunerCol .foot span{width:24px;height:24px;margin:9px}
+  .tunerCol .key{font:10px var(--mono);color:var(--print);letter-spacing:.1em}
+
   /* master */
   .master{width:150px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
 
@@ -129,11 +139,10 @@
 
   /* the pedals */
   .board{display:flex;gap:12px}
-  .pedal{flex:1;min-width:0;position:relative;border-radius:14px;padding:14px 8px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;
+  .pedal{flex:1;min-width:0;position:relative;border-radius:14px;padding:14px 3px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;
     background:linear-gradient(180deg,#3b3e43 0%,#2c2e33 60%,#26282c 100%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.45),0 6px 14px rgba(0,0,0,.45)}
-  .pedal.tuner{flex:.6}
-  .pedal .plate{align-self:stretch;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:0 6px}
+  .pedal .plate{align-self:stretch;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:0 11px}
   .pedal h2{margin:0;font-size:15px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--cream)}
   .pedal .sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--print)}
   .pedal .knobs{display:flex;justify-content:space-around;align-self:stretch;align-items:flex-start}
@@ -141,12 +150,19 @@
   .pedal .stomp{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:auto}
   .pedal .pled{width:12px;height:12px;border-radius:50%;background:#3a1d12;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
   .pedal.on .pled{background:var(--orange);box-shadow:0 0 10px var(--orange),0 0 3px #fff inset}
-  .pedal.tuner.on .pled{background:var(--led-r);box-shadow:0 0 10px var(--led-r)}
   .foot{width:54px;height:54px;border-radius:50%;border:0;cursor:pointer;padding:0;
     background:radial-gradient(circle at 38% 32%,#f2f3f5 0%,#b6bac0 45%,#6f737a 100%);
     box-shadow:0 0 0 5px #1a1b1e,0 0 0 6px #4a4d53,0 4px 6px rgba(0,0,0,.6)}
   .foot:active{transform:translateY(1px) scale(.98);box-shadow:0 0 0 5px #1a1b1e,0 0 0 6px #4a4d53,0 2px 3px rgba(0,0,0,.6)}
   .foot span{display:block;width:30px;height:30px;margin:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),inset 0 2px 3px rgba(255,255,255,.5)}
+  /* a small toggle switch on a pedal, such as the piano's power chords */
+  .pedal .tog{display:flex;align-items:center;gap:8px;border:0;background:none;padding:2px 4px;cursor:pointer;font:inherit;color:var(--print);font-size:10px;letter-spacing:.14em;text-transform:uppercase}
+  .pedal .tog i{position:relative;width:30px;height:16px;border-radius:8px;background:#1a1b1e;box-shadow:inset 0 1px 3px rgba(0,0,0,.8),0 0 0 1px #4a4d53}
+  .pedal .tog i::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#f2f3f5,#8a8e95);transition:left .12s}
+  .pedal .tog[aria-pressed="true"] i::after{left:16px}
+  .pedal .tog[aria-pressed="true"]{color:var(--cream)}
+  .pedal .tog b{width:6px;height:6px;border-radius:50%;background:#3a1d12}
+  .pedal .tog[aria-pressed="true"] b{background:var(--orange);box-shadow:0 0 6px var(--orange)}
   .pedal .key{font:10px var(--mono);color:var(--print);letter-spacing:.1em}
 
   /* status strip */
@@ -180,7 +196,7 @@
     #note{font-size:60px;min-width:110px}
     .chain{flex-wrap:wrap;gap:4px 14px}
     .board{flex-wrap:wrap}
-    .pedal,.pedal.tuner{flex:1 1 calc(50% - 8px)}
+    .pedal{flex:1 1 calc(50% - 8px)}
   }
 </style>
 </head>
@@ -190,7 +206,7 @@
   <i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
 
   <header class="top">
-    <div class="brand"><h1>Thump<span>box</span></h1><div class="print">Bass pedalboard · five pedals</div></div>
+    <div class="brand"><h1>Thump<span>box</span></h1><div class="print">Bass pedalboard · tuner and five pedals</div></div>
     <div class="routing">
       <div class="dev"><label class="print" for="inDev">In</label><span class="box"><span class="led" id="inLed"></span><select id="inDev"><option value="">Audio interface (picked on Start)</option></select></span></div>
       <div class="dev" id="outRow"><label class="print" for="outDev">Out</label><span class="box"><span class="led" id="outLed"></span><select id="outDev"><option value="">This computer's output</option></select></span></div>
@@ -227,9 +243,16 @@
             <span id="cComp"><span class="lab">COMP </span><b id="vComp">off</b></span>
             <span id="cEnv"><span class="lab">ENVELOPE </span><b id="vEnv">off</b></span>
             <span id="cDrive"><span class="lab">DRIVE </span><b id="vDrive">off</b></span>
+            <span id="cPiano"><span class="lab">PIANO </span><b id="vPiano">off</b></span>
             <span><span class="lab">DELAY </span><b id="delay">–</b></span>
           </div>
         </div></div>
+        <section class="tunerCol" id="p-tuner" aria-label="Tuner">
+          <div id="refKnob"></div>
+          <div class="stomp"><i class="pled" aria-hidden="true"></i>
+            <button class="foot" aria-pressed="false" aria-label="Mute to tune" title="Mutes the output while you tune (T)"><span></span></button>
+            <span class="key">MUTE · T</span></div>
+        </section>
         <div class="master" id="master"></div>
       </div>
 
@@ -251,12 +274,12 @@
   <p class="reqs"><b id="reqsWarn" hidden>This browser cannot choose an output, and Thumpbox is untested here.</b>
     Needs Chrome or Edge on a computer, an audio interface with an instrument input (such as the Audient EVO 4) and wired
     headphones. Tested only on a Mac with Chrome and an EVO 4.</p>
-  <p>Keys: <kbd>1</kbd>–<kbd>5</kbd> the footswitches, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
-  <p>The pedals add no delay of their own; what the display shows is the audio interface and the browser. Nothing is recorded or sent anywhere.</p>
+  <p>Keys: <kbd>1</kbd>–<kbd>5</kbd> the footswitches, <kbd>T</kbd> mute to tune, <kbd>C</kbd> power chords, <kbd>R</kbd> save the last 6 seconds played as a WAV file, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
+  <p>The pedals add no delay of their own; what the display shows is the audio interface and the browser. Only the piano comes in later: it has to hear a note first (about 50 ms on a low E, 10 ms high up). Nothing is recorded or sent anywhere.</p>
 </div>
 
 <!-- The pedals run on the browser's audio thread, in blocks of 128 samples, one after the other:
-     J-type pickups → compressor → envelope filter → drive → level. The tuner listens to the input before them. -->
+     J-type pickups → compressor → envelope filter → drive → piano → level. The tuner listens to the input before them. -->
 <script type="text/plain" id="fxSrc">
 const TAU = 2 * Math.PI;
 const JT_TAPS = 512, JT_OPENS = [41.2, 55, 73.4, 98];
@@ -267,12 +290,22 @@ class Pedals extends AudioWorkletProcessor {
     super();
     const sr = sampleRate;
     this.p = {
-      gain: 1, mute: false, chan: -1,
+      gain: 1, mute: false, chan: -1, ref: 440,
       jtype: { on: false, tone: 100 },
       comp: { on: false, sustain: 50, attack: 50, level: 0 },
       env: { on: false, sens: 50, reso: 40, blend: 70 },
       drive: { on: false, drive: 40, tone: 50, blend: 50 },
+      piano: { on: false, blend: 80, sustain: 40, level: 0, power: false },
     };
+    // piano: the notes are found on a low-passed copy at a quarter of the rate (see pianoPitch), each note then
+    // plays the nearest recorded piano note, pitch-shifted, as hard as the string was plucked
+    this.pS = null; this.pV = []; this.pdr = sr / 4; this.pBuf = new Float32Array(4096); this.pW = 0; this.pPh = 0;
+    this.pL1 = 0; this.pL2 = 0; this.pLK = 1 - Math.exp(-TAU * 100 / sr);
+    this.pEf = 0; this.pEs = 0; this.pEfA = onePole(0.0005, sr); this.pEfR = onePole(0.03, sr); this.pEsA = onePole(0.01, sr); this.pEsR = onePole(0.1, sr);
+    this.pHl = 0; this.pHl2 = 0; this.pHK = 1 - Math.exp(-TAU * 1000 / sr); this.pHf = 0; this.pHs = 0; this.pHfA = onePole(0.0003, sr); this.pHfR = onePole(0.005, sr); this.pHsA = onePole(0.02, sr);   // the click of a pluck, above 1 kHz
+    this.pSince = 1e9; this.pDet = -1; this.pCand = -1; this.pNote = -1; this.pPeak = 0; this.pCheck = 0; this.pNsdf = new Float32Array(400);
+    this.pLast = 0; this.pStrikes = 0; this.pAge = 0; this.pK = 0; this.pKn = 0;
+    this.rec = new Float32Array(6 * sr); this.recW = 0;   // the last 6 s as played, for R (save a recording)
     // input: which channel has the bass (as in Tunewarp)
     this.live = 0; this.lv = [0, 0]; this.lean = 0; this.hold = 0; this.holdFall = Math.pow(0.01, 128 / (30 * sr));
     // J-type: one filter per string and one for before the first note (designed on the page, see jDesign there),
@@ -287,7 +320,7 @@ class Pedals extends AudioWorkletProcessor {
     this.hpA = 1 / (1 + TAU * 120 / sr); this.hpX = 0; this.hpY = 0; this.hPrev = 0; this.tY = 0;
     this.dcA = 1 / (1 + TAU * 10 / sr); this.dcX = 0; this.dcY = 0;      // the shaper is lopsided (warmer): it makes DC, taken out again
     // each pedal fades in and out over about 10 ms, so a footswitch never clicks
-    this.m = { jtype: 0, comp: 0, env: 0, drive: 0, out: 1 }; this.mK = onePole(0.01, sr);
+    this.m = { jtype: 0, comp: 0, env: 0, drive: 0, piano: 0, out: 1 }; this.mK = onePole(0.01, sr);
     this.gS = 1; this.dGS = 1; this.gK = onePole(0.03, sr);
     this.peak = 0; this.opk = 0; this.over = false; this.tell = 0;
     this.set((opts && opts.processorOptions) || {});
@@ -296,14 +329,22 @@ class Pedals extends AudioWorkletProcessor {
 
   set(m){
     const p = this.p;
-    for (const k of ["gain", "mute", "chan"]) if (m[k] !== undefined) p[k] = m[k];
+    for (const k of ["gain", "mute", "chan", "ref"]) if (m[k] !== undefined) p[k] = m[k];
     if (m.jfir){ this.jFirs = m.jfir.firs; this.jE = m.jfir.elec; }
+    if (m.grab){
+      const R = this.rec, w = this.recW, out = new Float32Array(R.length);
+      out.set(R.subarray(w)); out.set(R.subarray(0, w), R.length - w);
+      this.port.postMessage({ grab: out, sr: sampleRate }, [out.buffer]);
+    }
     // the note the tuner hears picks the string: the one it is lowest on, frets 0–4 (as played in first position)
     if (m.f0 > 0){
       let s = 0; for (let k = 1; k < 4; k++) if (m.f0 >= JT_OPENS[k] * 0.98) s = k;
       if (s !== this.jCur){ this.jPrev = this.jCur; this.jCur = s; this.jX = 0; }
     }
-    for (const k of ["jtype", "comp", "env", "drive"]) if (m[k]) Object.assign(p[k], m[k]);
+    for (const k of ["jtype", "comp", "env", "drive", "piano"]) if (m[k]) Object.assign(p[k], m[k]);
+    if (m.pianoSamples) this.pS = m.pianoSamples;
+    this.pRelT = 0.08 * Math.pow(100, p.piano.sustain / 100);                 // 80 ms … 8 s
+    this.pG = Math.pow(10, p.piano.level / 20); this.pWet = p.piano.blend / 100;
     const sr = sampleRate, c = p.comp, e = p.env, d = p.drive, j = p.jtype;
     this.jTK = 1 - Math.exp(-TAU * 300 * Math.pow(16000 / 300, j.tone / 100) / sr);   // the tone knob: 300 Hz … 16 kHz
     // compressor: more sustain is a lower threshold and a higher ratio
@@ -320,6 +361,132 @@ class Pedals extends AudioWorkletProcessor {
     this.dG = Math.pow(10, (6 + 34 * d.drive / 100) / 20);                  // +6 … +40 dB into the shaper
     this.tK = 1 - Math.exp(-TAU * 600 * Math.pow(10000 / 600, d.tone / 100) / sr);   // 600 Hz … 10 kHz
     this.dWet = d.blend / 100;
+  }
+
+  // The period of the newest stretch of the low-passed copy: a normalised correlation of the last τ samples with the τ
+  // before, for each τ from 520 Hz down to 37 Hz (or as far as n samples allow). The first strong peak after the
+  // correlation has gone negative wins, so a note's own harmonics are not taken for it. Returns { hz, clar } or null.
+  pianoPitch(n){
+    const B = this.pBuf, M = 4095, e = this.pW, N = this.pNsdf;
+    const tMin = Math.floor(this.pdr / 520), tMax = Math.min(Math.floor(this.pdr / 37), n >> 1, 398);
+    if (tMax < tMin + 4) return null;
+    let gmax = 0;
+    for (let t = tMin - 1; t <= tMax; t++){
+      let a = 0, q = 0;
+      for (let i = 0; i < t; i++){ const x = B[(e - t + i) & M], y = B[(e - 2 * t + i) & M]; a += x * y; q += x * x + y * y; }
+      N[t] = q > 1e-12 ? 2 * a / q : 0;
+      if (N[t] > gmax) gmax = N[t];
+    }
+    let neg = false, T = 0;
+    for (let t = tMin; t < tMax; t++){
+      if (N[t] < 0) neg = true;
+      if (neg && N[t] >= 0.85 * gmax && N[t] > 0.5 && N[t] >= N[t - 1] && N[t] >= N[t + 1]){ T = t; break; }
+    }
+    if (!T) return null;
+    // Another string ringing along can make the sum repeat only every 2 or 3 of the note's periods (a G2 with the open
+    // D: every G1 period). If the signal also repeats nearly as well at a half or a third of the period, that is the note.
+    for (const k of [3, 2]){
+      const c = Math.round(T / k); if (c - 2 < tMin) continue;
+      let b = c; for (let t = c - 2; t <= c + 2; t++) if (N[t] > N[b]) b = t;
+      if (N[b] > 0.75 && N[b] >= N[T] - 0.15 && N[b] >= N[b - 1] && N[b] >= N[b + 1]){ T = b; break; }
+    }
+    const d = N[T - 1] - 2 * N[T] + N[T + 1], off = d < 0 ? 0.5 * (N[T - 1] - N[T + 1]) / d : 0;
+    return { hz: this.pdr / (T + off), clar: N[T] };
+  }
+
+  // a piano note: the nearest recording (they are three semitones apart), sped up or slowed down to the pitch
+  pianoPlay(midi, vel, gain){
+    const S = this.pS; if (!S) return;
+    let best = S[0]; for (const x of S) if (Math.abs(x.midi - midi) < Math.abs(best.midi - midi)) best = x;
+    if (Math.abs(best.midi - midi) > 3) return;
+    // a softer touch is darker: a low-pass from 1.5 kHz (soft) to 18 kHz (hard)
+    const lpK = 1 - Math.exp(-TAU * Math.min(18000, 1500 * Math.pow(12, vel)) / sampleRate);
+    for (const v of this.pV) if (v.midi === midi && !v.rel) v.rel = Math.exp(-1 / (0.03 * sampleRate));   // the same string struck again
+    if (this.pV.length >= 16) this.pV.shift();
+    this.pV.push({ d: best.data, pos: 0, inc: Math.pow(2, (midi - best.midi) / 12), g: gain * Math.pow(vel, 1.3), e: 1, rel: 0, lp: 0, lpK, midi, note: true });
+  }
+  pianoStart(midi, vel){
+    this.pianoRelease();
+    this.pNote = midi; this.pStrikes++;
+    this.pianoPlay(midi, vel, 1);
+    if (this.p.piano.power) for (const k of [12, 19, 24]) this.pianoPlay(midi + k, vel, 0.55);   // a power chord an octave up
+  }
+  // the sounding note moved by k semitones: the same recordings, played faster or slower
+  pianoBend(k){
+    const f = Math.pow(2, k / 12);
+    for (const v of this.pV) if (v.note){ v.midi += k; v.inc *= f; }
+    this.pNote += k;
+  }
+  pianoRelease(){
+    const r = Math.exp(-1 / (this.pRelT * sampleRate));
+    for (const v of this.pV) if (v.note){ v.note = false; if (!v.rel) v.rel = r; }
+    this.pNote = -1;
+  }
+  // per sample, on the input as played: finds plucks and their notes, and when a note stops
+  pianoListen(x){
+    const a = Math.abs(x);
+    this.pEf += (a - this.pEf) * (a > this.pEf ? this.pEfA : this.pEfR);
+    this.pEs += (this.pEf - this.pEs) * (this.pEf > this.pEs ? this.pEsA : this.pEsR);
+    this.pHl += (x - this.pHl) * this.pHK; const h1 = x - this.pHl; this.pHl2 += (h1 - this.pHl2) * this.pHK; const h = Math.abs(h1 - this.pHl2);
+    this.pHf += (h - this.pHf) * (h > this.pHf ? this.pHfA : this.pHfR);
+    this.pHs += (this.pHf - this.pHs) * (this.pHf > this.pHs ? this.pHsA : this.pEsR);
+    this.pL1 += (x - this.pL1) * this.pLK; this.pL2 += (this.pL1 - this.pL2) * this.pLK;
+    this.pSince++;
+    if (++this.pPh === 4){ this.pPh = 0; this.pBuf[this.pW] = this.pL2; this.pW = (this.pW + 1) & 4095; }
+    // a pluck: the quick level jumps well above the slow one; or, plucking a note that still rings (the finger stops it
+    // first, so the level may even dip), the click of the finger (above 1 kHz). The slow level follows the quick one, not the signal: a real string's
+    // peaks are short, and a slow follower of the signal itself stayed low and saw a second pluck 70 ms later.
+    const click = this.pHf > 2 * this.pHs && this.pHf > 0.05 * this.pEf;
+    if (this.pEf > 0.006 && (this.pEf > 1.6 * this.pEs || click && this.pEf > 0.5 * this.pEs) && this.pSince > 0.07 * sampleRate){
+      this.pSince = 0; this.pDet = 0; this.pCand = -1; this.pPeak = 0;
+    }
+    if (this.pDet >= 0){
+      this.pPeak = Math.max(this.pPeak, this.pEf);
+      if (++this.pDet % 64 === 0){
+        const r = this.pianoPitch(this.pDet >> 2);
+        const m = r && r.clar > 0.85 ? Math.round(69 + 12 * Math.log2(r.hz / this.p.ref)) : -1;
+        if (m >= 0 && m === this.pCand){
+          this.pianoStart(m, Math.min(1, Math.max(0.08, this.pPeak / 0.35)));
+          this.pDet = -1; this.pCheck = 0; this.pLast = this.pPeak; this.pAge = 0; this.pKn = 0;
+        } else this.pCand = m;
+        if (this.pDet > 0.15 * sampleRate) this.pDet = -1;           // no clear note: let it be
+      }
+    } else if (this.pNote >= 0){
+      // while a note rings: did it stop (muted, or died away), or did it change (a slide, a hammer-on)?
+      // A string starts a little sharp and settles, so the first reading can round to the next note, more so on a
+      // bass tuned off A. In the first 0.3 s a different settled note retunes the piano note already sounding (it
+      // hides in the attack); after that, a new note needs to be 0.8 semitone away, three readings in a row.
+      this.pAge++;
+      if (this.pEf < Math.max(0.002, 0.06 * this.pLast)) this.pianoRelease();
+      else if (++this.pCheck % 512 === 0){
+        const r = this.pianoPitch(4096);
+        const early = this.pAge < 0.3 * sampleRate;
+        const d = r && r.clar > 0.9 ? 69 + 12 * Math.log2(r.hz / this.p.ref) - this.pNote : 0, k = Math.round(d);
+        // early only the next semitone (the first guess rounded the wrong way); later a hammer-on, pull-off or slide of
+        // up to 5 semitones, while the note is still strong (above a quarter of its pluck). Anything else is most likely
+        // another string ringing on while the played one fades.
+        const moved = k !== 0 && (early ? Math.abs(k) === 1 && Math.abs(d) > 0.5 : Math.abs(k) <= 5 && Math.abs(d) >= 0.8 && this.pEf > 0.25 * this.pLast);
+        if (moved){ if (k === this.pK) this.pKn++; else { this.pK = k; this.pKn = 1; } } else this.pKn = 0;
+        if (moved && this.pKn >= (early ? 2 : 3)){
+          this.pKn = 0;
+          if (early) this.pianoBend(k);
+          else { const v = Math.min(1, Math.max(0.08, this.pEf / 0.35)); this.pianoStart(this.pNote + k, v * 0.8); this.pLast = this.pEf; this.pAge = 0; }
+        }
+      }
+    }
+  }
+  // all piano voices, one sample
+  pianoOut(){
+    let o = 0; const V = this.pV;
+    for (let k = 0; k < V.length; k++){
+      const v = V[k], i = v.pos | 0;
+      if (i + 1 >= v.d.length || v.e < 1e-4){ V.splice(k--, 1); continue; }
+      const f = v.pos - i, y = v.d[i] + (v.d[i + 1] - v.d[i]) * f;
+      v.pos += v.inc; v.lp += (y - v.lp) * v.lpK;
+      if (v.rel) v.e *= v.rel;
+      o += v.lp * v.g * v.e;
+    }
+    return o;
   }
 
   // gain reduction in dB (negative) for a level in dB, with a soft knee
@@ -350,14 +517,17 @@ class Pedals extends AudioWorkletProcessor {
     const src = nch ? inp[Math.min(this.live, nch - 1)] : null;
 
     const m = this.m, mK = this.mK, sr = sampleRate;
-    const tJ = p.jtype.on ? 1 : 0, tComp = p.comp.on ? 1 : 0, tEnv = p.env.on ? 1 : 0, tDrive = p.drive.on ? 1 : 0, tOut = p.mute ? 0 : 1;
+    const tP = p.piano.on ? 1 : 0, tJ = p.jtype.on ? 1 : 0, tComp = p.comp.on ? 1 : 0, tEnv = p.env.on ? 1 : 0, tDrive = p.drive.on ? 1 : 0, tOut = p.mute ? 0 : 1;
     for (let i = 0; i < n; i++){
       const raw = src ? src[i] : 0;
       const a = Math.abs(raw); if (a > this.peak) this.peak = a;
       if (mon) mon[i] = raw;
+      this.rec[this.recW] = raw; if (++this.recW === this.rec.length) this.recW = 0;
       let x = raw;
+      if (p.piano.on && this.pS) this.pianoListen(raw);
+      else if (this.pNote >= 0) this.pianoRelease();
 
-      m.jtype += (tJ - m.jtype) * mK; m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
+      m.piano += (tP - m.piano) * mK; m.jtype += (tJ - m.jtype) * mK; m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
 
       // J-type: the filter bank, the tone knob, the level
       {
@@ -414,6 +584,11 @@ class Pedals extends AudioWorkletProcessor {
         const y = (1 - this.dWet) * x + this.dWet * 0.3 * this.dcY;
         x += (y - x) * m.drive;
       }
+      // piano: the recorded notes, blended with the bass
+      if (this.pV.length || m.piano > 1e-4){
+        const y = (1 - this.pWet) * x + this.pWet * this.pianoOut() * this.pG;
+        x += (y - x) * m.piano;
+      }
       // level, the tuner's mute, and a gentle rounding-off past 0.7 instead of a hard clip
       this.gS += (p.gain - this.gS) * this.gK;
       let o = x * this.gS * m.out;
@@ -426,7 +601,7 @@ class Pedals extends AudioWorkletProcessor {
 
     this.tell += n;
     if (this.tell >= sr / 20){
-      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, gr: this.grMax, fc: this.fc, jStr: this.jCur, live: this.live, nch });
+      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, gr: this.grMax, fc: this.fc, jStr: this.jCur, pNote: this.pNote, pStrikes: this.pStrikes, pReady: !!this.pS, live: this.live, nch });
       this.tell = 0; this.peak = 0; this.opk = 0; this.over = false; this.grMax = 0;
     }
     return true;
@@ -449,12 +624,13 @@ const DEFAULTS = {
   comp: { on: false, sustain: 50, attack: 50, level: 0 },
   env: { on: false, sens: 50, reso: 40, blend: 70 },
   drive: { on: false, drive: 40, tone: 50, blend: 50 },
+  piano: { on: false, blend: 80, sustain: 40, level: 0, power: false },
 };
 const S = structuredClone(DEFAULTS);
 try {
   const saved = JSON.parse(localStorage.getItem(K.set) || "{}");
   for (const k of ["vol", "ref", "mute"]) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
-  for (const k of ["jtype", "comp", "env", "drive"]) if (saved[k]) for (const j in S[k]) if (typeof saved[k][j] === typeof S[k][j]) S[k][j] = saved[k][j];
+  for (const k of ["jtype", "comp", "env", "drive", "piano"]) if (saved[k]) for (const j in S[k]) if (typeof saved[k][j] === typeof S[k][j]) S[k][j] = saved[k][j];
 } catch(e){}
 const save = () => localStorage.setItem(K.set, JSON.stringify(S));
 let run = null;                                            // { ctx, stream, node, an, buf, timer, … }
@@ -462,7 +638,7 @@ let run = null;                                            // { ctx, stream, nod
 const gainOf = vol => 4 * Math.pow(vol / 100, 2);          // halfway is as loud as it comes in, the top 4× (+12 dB)
 function send(){
   if (!run) return;
-  run.node.port.postMessage({ gain: gainOf(S.vol), mute: S.mute, jtype: S.jtype, jfir: jDesignFor(run.ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive });
+  run.node.port.postMessage({ gain: gainOf(S.vol), mute: S.mute, ref: S.ref, jtype: S.jtype, jfir: jDesignFor(run.ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, piano: S.piano });
 }
 
 /* ---------- the J-type's filters ---------- */
@@ -597,7 +773,7 @@ const capSvg = size => `<svg width="${size}" height="${size}" viewBox="0 0 100 1
 
 // A labelled knob with a ring of 13 lights. c: { label, title, min, max, step, rest, get, set, fmt, size }
 function makeKnob(parent, c){
-  const size = c.size || 44, ring = size / 2 + 10, well = size + 24, off = 12;
+  const size = c.size || 42, ring = size / 2 + 10, well = size + 24, off = 12;
   const w = document.createElement("div"); w.className = "kw";
   w.innerHTML = `<div class="print w"${c.title ? ` title="${c.title}"` : ""}>${c.label}</div>
     <div class="well" style="width:${well}px;height:${well}px"><div class="knob" role="slider" tabindex="0" aria-label="${c.aria || c.label}"
@@ -636,36 +812,40 @@ const pct = v => v + "%";
 // the pickup knob: one pickup full, the other turned down, as on a J
 const pickupName = v => v === 0 ? "neck" : v === 100 ? "bridge" : v === 50 ? "both" : v < 50 ? "N + B " + 2 * v + "%" : "N " + (200 - 2 * v) + "% + B";
 const PEDALS = [
-  { id: "tuner", name: "Tuner", sub: "mutes to tune", key: "1",
-    knobs: [{ k: "ref", label: "A =", aria: "Tuning reference, the A above middle C", min: 432, max: 446, step: 1, rest: 440, fmt: v => v + " Hz",
-              title: "The pitch of A4. 440 Hz is the standard." }],
-    note: "The footswitch silences the output while you tune. The display always shows the note." },
-  { id: "jtype", name: "J-Type", sub: "jazz-style pickups", key: "2",
+  { id: "jtype", name: "J-Type", sub: "jazz-style pickups", key: "1",
     knobs: [
       { k: "pickup", label: "Pickup", min: 0, max: 100, step: 1, rest: 50, fmt: v => pickupName(v),
         title: "Neck … both … bridge, like a J's two volume knobs: one stays full, the other is turned down" },
       { k: "tone", label: "Tone", min: 0, max: 100, step: 1, rest: 100, fmt: pct, title: "Like a passive tone knob: 100% is fully open" },
       { k: "amount", label: "Amount", min: 0, max: 150, step: 5, rest: 100, fmt: pct, title: "100% is how a J would differ; more exaggerates it, less tones it down" },
     ], note: "Makes a P bass sound like a J's two single coils, per string. Both on: scooped mids and growl. Bridge alone: the nasal solo sound." },
-  { id: "comp", name: "Comp", sub: "compressor", key: "3",
+  { id: "comp", name: "Comp", sub: "compressor", key: "2",
     knobs: [
       { k: "sustain", label: "Sustain", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "How much it evens out: the threshold goes down and the ratio up" },
       { k: "attack", label: "Attack", min: 0, max: 100, step: 1, rest: 50, fmt: v => { const ms = 0.5 * Math.pow(100, v / 100); return (ms < 10 ? ms.toFixed(1) : Math.round(ms)) + " ms"; },
         title: "How fast it grabs a note. Slower lets the pluck through" },
       { k: "level", label: "Level", min: -12, max: 12, step: 1, rest: 0, fmt: v => signed(v) + " dB", title: "On top of the automatic make-up" },
     ], note: "Evens out soft and hard notes, and lets long notes ring on. The display shows how much it takes off." },
-  { id: "env", name: "Envelope", sub: "auto-wah", key: "4",
+  { id: "env", name: "Envelope", sub: "auto-wah", key: "3",
     knobs: [
       { k: "sens", label: "Sens", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "How far a pluck opens the filter" },
       { k: "reso", label: "Peak", min: 0, max: 100, step: 1, rest: 40, fmt: pct, title: "The filter's resonance: more is more quack" },
       { k: "blend", label: "Blend", min: 0, max: 100, step: 1, rest: 70, fmt: pct, title: "Filtered against clean" },
     ], note: "A filter that opens with every pluck and closes as the note fades: the funk quack. Harder plucks open it further." },
-  { id: "drive", name: "Drive", sub: "with clean blend", key: "5",
+  { id: "drive", name: "Drive", sub: "with clean blend", key: "4",
     knobs: [
       { k: "drive", label: "Drive", min: 0, max: 100, step: 1, rest: 40, fmt: pct, title: "How hard the dirty path is pushed" },
       { k: "tone", label: "Tone", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "The dirty path's brightness" },
       { k: "blend", label: "Blend", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "Dirty against clean. The clean path keeps the lows" },
     ], note: "Grit above 120 Hz, mixed with your clean sound, so the low end stays round and tight." },
+  { id: "piano", name: "Piano", sub: "grand", key: "5",
+    knobs: [
+      { k: "blend", label: "Blend", min: 0, max: 100, step: 1, rest: 80, fmt: pct, title: "Piano against your bass" },
+      { k: "sustain", label: "Sustain", min: 0, max: 100, step: 1, rest: 40, fmt: v => { const t = 0.08 * Math.pow(100, v / 100); return t < 1 ? Math.round(t * 1000) + " ms" : t.toFixed(1) + " s"; },
+        title: "How long a piano note rings on after the bass note stops or the next one starts. Fully up is like holding the sustain pedal" },
+      { k: "level", label: "Level", min: -12, max: 12, step: 1, rest: 0, fmt: v => signed(v) + " dB", title: "The piano's loudness" },
+    ], toggle: { k: "power", label: "Power chords", key: "c", title: "Adds a power chord an octave up: the octave, its fifth and the octave above (C)" },
+    note: "Plays a recorded grand piano on the notes you play, as hard as you pluck. One note at a time; low notes come in a little late." },
 ];
 const isOn = id => id === "tuner" ? S.mute : S[id].on;
 function setOn(id, on){
@@ -683,18 +863,31 @@ for (const pd of PEDALS){
   el.setAttribute("aria-label", pd.name.replace(/<[^>]+>/g, ""));
   el.innerHTML = `<div class="plate"><h2>${pd.name}</h2><span class="sub">${pd.sub}</span></div><div class="knobs"></div>
     <div class="stomp"><i class="pled" aria-hidden="true"></i>
-      <button class="foot" aria-pressed="false" aria-label="${pd.id === "tuner" ? "Mute to tune" : "Switch " + pd.id + " on or off"}" title="Footswitch (${pd.key})"><span></span></button>
+      <button class="foot" aria-pressed="false" aria-label="Switch ${pd.id} on or off" title="Footswitch (${pd.key})"><span></span></button>
       <span class="key">${pd.key}</span></div>`;
   const kn = el.querySelector(".knobs");
   for (const c of pd.knobs){
-    const obj = pd.id === "tuner" ? S : S[pd.id];
-    makeKnob(kn, { ...c, get: () => obj[c.k], set: v => { obj[c.k] = v; save(); send(); if (pd.id === "tuner") $("#refV").textContent = v; if (pd.id === "jtype") showChain(); } });
+    const obj = S[pd.id];
+    makeKnob(kn, { ...c, get: () => obj[c.k], set: v => { obj[c.k] = v; save(); send(); if (pd.id === "jtype") showChain(); } });
   }
   if (pd.note){ const nt = document.createElement("div"); nt.className = "note"; nt.textContent = pd.note; kn.after(nt); }
+  if (pd.toggle){
+    const t = pd.toggle, b = document.createElement("button");
+    b.className = "tog"; b.title = t.title; b.innerHTML = `<i aria-hidden="true"></i>${t.label}<b aria-hidden="true"></b>`;
+    const show = () => b.setAttribute("aria-pressed", !!S[pd.id][t.k]);
+    b.addEventListener("click", () => { S[pd.id][t.k] = !S[pd.id][t.k]; save(); send(); show(); showChain(); });
+    t.flip = () => b.click();
+    el.querySelector(".stomp").before(b); show();
+  }
   el.querySelector(".foot").addEventListener("click", () => setOn(pd.id, !isOn(pd.id)));
   $("#board").append(el);
 }
-PEDALS.forEach(pd => showPedal(pd.id));
+// the tuner, beside the display: the reference pitch and the mute switch
+makeKnob($("#refKnob"), { label: "A =", aria: "Tuning reference, the A above middle C", min: 432, max: 446, step: 1, rest: 440, size: 40,
+  fmt: v => v + " Hz", title: "The pitch of A4. 440 Hz is the standard.",
+  get: () => S.ref, set: v => { S.ref = v; save(); send(); $("#refV").textContent = v; } });
+$("#p-tuner .foot").addEventListener("click", () => setOn("tuner", !S.mute));
+PEDALS.forEach(pd => showPedal(pd.id)); showPedal("tuner");
 $("#refV").textContent = S.ref;
 
 // the bottom line of the display: what each pedal is doing
@@ -704,6 +897,9 @@ function showChain(live){
   set("Comp", S.comp.on, live && run ? (live.gr >= 0.5 ? "−" + live.gr.toFixed(0) + " dB" : "0 dB") : "on");
   set("Env", S.env.on, live && run ? Math.round(live.fc) + " Hz" : "on");
   set("Drive", S.drive.on, "on");
+  const pn = live && run ? (!live.pReady ? (run.pianoFail ? "no sound" : "loading") : live.pNote >= 0 ? NAMES[live.pNote % 12] + (Math.floor(live.pNote / 12) - 1) + (S.piano.power ? " ⁵" : "") : "–")
+    : S.piano.power ? "chords" : "on";
+  set("Piano", S.piano.on, pn);
   const st = $("#lcdStatus");
   st.textContent = S.mute ? "MUTED · TUNING" : run ? "● LISTENING" : "STANDBY";
   st.classList.toggle("mute", S.mute);
@@ -711,14 +907,31 @@ function showChain(live){
 
 document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
-  const pd = PEDALS.find(p => p.key === e.key);
+  const pd = PEDALS.find(p => p.key === e.key), tg = PEDALS.find(p => p.toggle && p.toggle.key === e.key.toLowerCase());
   if (pd){ setOn(pd.id, !isOn(pd.id)); e.preventDefault(); }
+  else if (e.key.toLowerCase() === "t"){ setOn("tuner", !S.mute); e.preventDefault(); }
+  else if (e.key.toLowerCase() === "r"){ if (run) run.node.port.postMessage({ grab: true }); else msg("Press Start first: R saves the last 6 seconds you played.", true); e.preventDefault(); }
+  else if (tg){ tg.toggle.flip(); e.preventDefault(); }
   else if (e.key === " "){
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // or a focused button would get it too
     $("#go").click();
   }
 });
+
+// R: the last 6 seconds of the input as played, saved as a WAV file (16-bit, mono), to show what the pedals heard
+function saveWav(x, sr){
+  const b = new DataView(new ArrayBuffer(44 + 2 * x.length)), str = (o, t) => { for (let i = 0; i < t.length; i++) b.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, "RIFF"); b.setUint32(4, 36 + 2 * x.length, true); str(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true);
+  b.setUint16(22, 1, true); b.setUint32(24, sr, true); b.setUint32(28, 2 * sr, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+  str(36, "data"); b.setUint32(40, 2 * x.length, true);
+  for (let i = 0; i < x.length; i++) b.setInt16(44 + 2 * i, Math.round(32767 * Math.max(-1, Math.min(1, x[i]))), true);
+  const t = new Date(), z = n => String(n).padStart(2, "0");
+  const name = `thumpbox-${t.getFullYear()}${z(t.getMonth() + 1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}${z(t.getSeconds())}.wav`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([b], { type: "audio/wav" })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  msg(`Saved the last 6 seconds as ${name} (in Downloads).`);
+}
 
 /* ---------- the tuner display ---------- */
 
@@ -891,8 +1104,9 @@ async function start(){
   const node = new AudioWorkletNode(ctx, "thumpbox-pedals", {
     numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
     channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete",
-    processorOptions: { gain: gainOf(S.vol), mute: S.mute, jtype: S.jtype, jfir: jDesignFor(ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive },
+    processorOptions: { gain: gainOf(S.vol), mute: S.mute, ref: S.ref, jtype: S.jtype, jfir: jDesignFor(ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, piano: S.piano },
   });
+  loadPiano(ctx, node);
   node.onprocessorerror = e => { console.error("Thumpbox pedals stopped:", e); msg("The pedals stopped with an error on the audio thread. Please tell what the console says (⌥⌘J).", true); };
   src.connect(node);
   node.connect(ctx.destination, 0);
@@ -906,13 +1120,47 @@ async function start(){
   node.port.onmessage = e => {
     if (!run) return;
     const d = e.data;
+    if (d.grab){ saveWav(d.grab, d.sr); return; }
     run.peak = Math.max(run.peak, d.peak); run.outPeak = Math.max(run.outPeak, d.outPeak || 0); run.over = run.over || !!d.over;
-    run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc; run.jStr = d.jStr;
+    run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc; run.jStr = d.jStr; run.pNote = d.pNote; run.pReady = d.pReady;
   };
   run.timer = setInterval(tick, 50);
   track.addEventListener("ended", () => { if (run && run.stream === stream){ stop(); msg("The input went away. Pick it again and Start.", true); } });
   running(true);
   msg("Listening to " + (inLabel || "the input") + (set.channelCount > 1 ? ", whichever input is played" : "") + ".");
+}
+
+// The piano's recordings (samples/grand, see CREDITS.txt there): fetched and decoded on every Start, made mono, the
+// silence before the hammer skipped, at most 8 s with a fade-out, then handed to the audio thread.
+const PIANO_FILES = ["A0"]; for (let o = 1; o <= 6; o++) for (const n of ["C", "Ds", "Fs", "A"]) PIANO_FILES.push(n + o);
+const PC = { C: 0, Ds: 3, Fs: 6, A: 9 };
+async function pianoSamples(ctx){
+  const out = await Promise.all(PIANO_FILES.map(async nm => {
+    const r = await fetch("samples/grand/" + nm + ".mp3");
+    if (!r.ok) throw new Error(nm + ".mp3: " + r.status);
+    const b = await ctx.decodeAudioData(await r.arrayBuffer()), sr = b.sampleRate;
+    const L = b.getChannelData(0), R = b.numberOfChannels > 1 ? b.getChannelData(1) : L;
+    let pk = 0; for (let i = 0; i < L.length; i++) pk = Math.max(pk, Math.abs(L[i] + R[i]));
+    let s0 = 0; while (s0 < L.length && Math.abs(L[s0] + R[s0]) < 0.02 * pk) s0++;
+    s0 = Math.max(0, s0 - 24);
+    const n = Math.min(L.length - s0, 8 * sr), fade = Math.round(0.5 * sr), d = new Float32Array(n);
+    for (let i = 0; i < n; i++) d[i] = 0.5 * (L[s0 + i] + R[s0 + i]) * (i < n - fade ? 1 : (n - i) / fade);
+    return { midi: 12 * (+nm.slice(-1) + 1) + PC[nm.slice(0, -1)], data: d };
+  }));
+  // one gain for all, so the A2 (A string, 12th fret) peaks at 0.5; the piano's own balance between notes stays
+  const ref = out.find(x => x.midi === 45); let pk = 0; for (const v of ref.data) pk = Math.max(pk, Math.abs(v));
+  for (const x of out){ const g = 0.5 / pk; for (let i = 0; i < x.data.length; i++) x.data[i] *= g; }
+  return out;
+}
+async function loadPiano(ctx, node){
+  try {
+    const list = await pianoSamples(ctx);
+    if (run && run.node === node) node.port.postMessage({ pianoSamples: list }, list.map(x => x.data.buffer));
+  } catch (err){
+    console.error("Piano sounds:", err);
+    if (run) run.pianoFail = true;
+    if (S.piano.on) msg(location.protocol === "file:" ? "The piano's sounds only load when the page is served (see the README), not opened as a file." : "The piano's sounds could not be loaded: " + (err && err.message || err), true);
+  }
 }
 
 function btCheck(outs){
@@ -979,7 +1227,7 @@ function tick(){
   if (!st) return;
   meter("#mIn", "#clipIn", meterState.in, st.peak, st.peak >= 0.99);
   meter("#mOut", "#clipOut", meterState.out, st.outPeak, st.over);
-  showChain({ gr: st.gr, fc: st.fc, jStr: st.jStr });
+  showChain({ gr: st.gr, fc: st.fc, jStr: st.jStr, pNote: st.pNote, pReady: st.pReady });
   st.peak = 0; st.outPeak = 0; st.over = false; st.gr = 0;
   const ms = Math.round(st.chain * 1000);
   $("#delay").textContent = ms + " ms";

@@ -1,6 +1,6 @@
 # Thumpbox
 
-A bass pedalboard in a single HTML page: tuner, J-type pickups, compressor, envelope filter and drive. Play the bass through an audio
+A bass pedalboard in one HTML page: tuner, J-type pickups, compressor, envelope filter, drive and a grand piano. Play the bass through an audio
 interface and hear it through the pedals in the headphones, or send it on to an amp. A sibling of
 [Tunewarp](https://github.com/ubrowz/tunewarp), with the same panel.
 
@@ -17,8 +17,8 @@ Serve the folder and open the page in Chrome or Edge, then press Start:
 python3 -m http.server 8766 --bind 127.0.0.1   # in this folder
 ```
 
-Then open http://127.0.0.1:8766/. From `file://` it works too, but Chrome forgets the microphone permission there, so the
-device names only show after Start.
+Then open http://127.0.0.1:8766/. From `file://` it works too, except the piano, whose recordings only load from a
+served page. Chrome also forgets the microphone permission there, so the device names only show after Start.
 
 ## Setup
 
@@ -29,13 +29,13 @@ line output: its own gain and gate crackle on finger noise.
 
 ## The pedals
 
-In a fixed order, like a board: **tuner → J-type → compressor → envelope filter → drive → level**. Each has a footswitch (or the
-keys 1–5) with a light. Switching fades over about 10 ms, so it never clicks. Every pedal keeps running while off, so it
+In a fixed order, like a board: **J-type → compressor → envelope filter → drive → piano → level**. Each has a footswitch
+(or the keys 1–5) with a light. Switching fades over about 10 ms, so it never clicks. Every pedal keeps running while off, so it
 comes in already settled.
 
-- **Tuner**: the display always shows the note, how far off it is (−50…+50 cents, green within ±3) and its frequency.
-  The footswitch mutes the output while you tune. **A =** sets the reference, 432–446 Hz (440 standard). It listens to
-  the bass before the pedals.
+- **Tuner**, beside the display rather than on the board: the display always shows the note, how far off it is
+  (−50…+50 cents, green within ±3) and its frequency. **MUTE** (or T) silences the output while you tune. **A =** sets
+  the reference, 432–446 Hz (440 standard). It listens to the bass before the pedals.
 - **J-Type**: makes a Precision bass sound like a Jazz bass's two single coils, per string (see below).
   - **Pickup**: neck … both … bridge, like a J's two volume knobs: one stays full, the other is turned down.
   - **Tone**: like a passive tone knob; 100% is fully open.
@@ -91,12 +91,61 @@ Its limits:
 A first version averaged over all strings and a third of an octave. That flattened the pickups' effect from ±10–25 dB
 per harmonic to ±3 dB, and it was hard to hear.
 
+### The Piano
+
+It plays a recorded grand piano on the notes you play: the Salamander Grand Piano, a Yamaha C5, the same recordings as
+Tunesmith Studio (see `samples/CREDITS.txt`, CC BY 3.0).
+
+- **Blend**: piano against your bass. At 100% you hear only the piano.
+- **Sustain**: how long a piano note rings on after the bass note stops or the next one starts, 80 ms to 8 s. Fully up
+  is like holding the sustain pedal.
+- **Level**: ±12 dB.
+- **Power chords** (the switch, or C): each note also plays the octave above, its fifth and the octave above that,
+  so the chord sounds an octave higher than your note.
+- How hard you pluck sets how loud and how bright the note is.
+- **R** saves the last 6 seconds of the bass as played (before the pedals) as a WAV file in Downloads. Press it right
+  after a wrong note: the recording shows what the piano heard.
+
+How it works:
+- **Finding a pluck:** a quick level follower that jumps well above a slow one. The slow one follows the quick one,
+  so a ringing note never looks like a new pluck. A string let go at full swing has its highest peaks first; when the
+  slow level followed the signal itself, those short peaks kept it low, and 70 ms later a second pluck was "found". Its
+  note could come out an octave low (heard as a G1 after a G2).
+- **Plucking a note that still rings:** the finger stops the string first, so the level hardly rises. The finger's
+  click (above 1 kHz, twice its recent level) then counts as a pluck.
+- **Finding the note:** a normalised correlation on a copy low-passed at 100 Hz, at a quarter of the rate. It waits
+  until two readings 1.3 ms apart agree. The low-pass makes the fundamental win over the second harmonic, which on a
+  P's open strings is often as strong.
+- **Avoiding octave-low notes:** another string ringing along can make the sum repeat only every two or three of the
+  note's periods. A G2 with the open D repeats every G1 period, and the piano then played G1. So if the signal repeats
+  nearly as well at a half or a third of the period found, that is the note.
+- **Playing it:** the nearest recording (they are three semitones apart), sped up or slowed down by at most 1.5
+  semitones. Loading makes them mono, skips the silence before the hammer and keeps at most 8 s.
+- **Stopping it:** the piano note stops when the bass note is muted or dies away, below 6% of its pluck.
+- **The note is rounded against the tuner's A =**, so set that to where your bass is tuned.
+- **Correcting the first guess:** a plucked string starts a little sharp and settles, so the first reading can round to
+  the next note, more so on a bass tuned off A. In the first 0.3 s, if the settled pitch is the next semitone, the piano
+  note already sounding is retuned. That hides in the attack. Only by one semitone: larger moves came from other strings
+  ringing on.
+- **While a note rings:** a hammer-on, pull-off or slide plays a new note when the pitch is 0.8 to 5 semitones away,
+  three readings in a row (about 30 ms), while the note is still above a quarter of its pluck. Octaves and larger jumps
+  are taken as other strings ringing on while the played one fades.
+
+Its limits:
+- **It comes in late on low notes:** it has to hear a couple of the string's vibrations first. That's about 50 ms on a
+  low E, 30 ms on a D, 16 ms on a D3 and 9 ms on a D4. Blend below 100% lets your bass's own attack cover it.
+- **One note at a time.** Chords and strings ringing into each other confuse it.
+- **One recording per note, at one strength.** Softer plucks are quieter and darker, but it's the same recording.
+- **The recordings are loaded on every Start** (about 2 MB, from the `samples` folder).
+
 With two input channels it follows the one being played, as Tunewarp does. Settings are kept in `localStorage`.
 
 ## How it runs
 
 One AudioWorklet (the `#fxSrc` script, loaded as a `data:` URL) runs all pedals per sample on the audio thread. The
-pedals add no delay; the DELAY on the display is the audio interface and the browser. About 2.7% CPU with all five on (the J-Type's filters are most of it; nothing while it is off).
+pedals add no delay, except the piano coming in as above; the DELAY on the display is the audio interface and the
+browser. About 2.7% CPU with the four effect pedals on (the J-Type's filters are most of it, nothing while it is off). The
+piano adds about 3–5%: most of it is finding the notes.
 
 ## Measured (synthetic signals, headless Chrome, before any real-hardware test)
 
@@ -120,6 +169,27 @@ pedals add no delay; the DELAY on the display is the audio interface and the bro
 - **Everything at full**: the output stays within the limit, nothing breaks.
 - **Tuner mute**: silence after the fade.
 
+`tests/piano.js` (single plucked notes, the second harmonic as strong as the fundamental):
+- Every note is found right, hard and soft: E1, G1, A1, D2, G2, D3, G3, D4.
+- The piano comes in after 50, 43, 39, 30, 23, 16, 12 and 9 ms (soft plucks a few ms later).
+- A soft pluck (−16 dB) plays about 20 dB softer, and darker.
+- It stops when the string is muted.
+- A string let go at full swing gives one piano note; the same note plucked again at half strength 0.5 s later, the
+  finger stopping it first, gives a second one.
+- Real-string cases on E1, A1, G2 and D3, each gives one piano note:
+  - in tune but starting 25 ¢ sharp: right at once;
+  - 40 ¢ flat: right at once;
+  - 45 ¢ sharp: right at once;
+  - 35 ¢ sharp and starting 25 ¢ sharper: the first guess is sometimes a semitone high, and is retuned within about
+    30 ms.
+- A hammer-on a semitone up gives the second note.
+- **With other strings ringing along:**
+  - With the open E and A, or E, A and D, ringing up to half as loud, every note from E2 to G3 is right, with one
+    piano note each.
+  - Notes with a weak fundamental (a third of the second harmonic, E1–D2) are not taken an octave up.
+  - Only when the open strings ring as loud as the note itself does it sometimes go wrong: a semitone off, or the
+    open D taking over as the note fades. A real bass doesn't ring along that loudly.
+
 ## Tests
 
 Headless Chrome driven over the DevTools protocol from Node 22 (no npm installs):
@@ -127,5 +197,6 @@ Headless Chrome driven over the DevTools protocol from Node 22 (no npm installs)
 ```sh
 cd tests
 node cdp.mjs "$PWD/../index.html" "$(cat pedals.js)"                  # what each pedal does to test signals
+node cdp.mjs http://127.0.0.1:8766/ "$(cat piano.js)"                 # the piano: notes found, how late (served, for the samples)
 node cdpmic.mjs "$PWD/../index.html" '<expr>' [w h out.png]           # with Chrome's fake microphone, for the UI
 ```

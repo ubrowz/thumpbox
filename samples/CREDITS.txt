@@ -1,0 +1,11 @@
+Sound samples used by Thumpbox
+==============================
+
+grand/        Salamander Grand Piano V3 (Yamaha C5), by Alexander Holm
+              Licence: Creative Commons Attribution 3.0 (CC BY 3.0)
+              https://creativecommons.org/licenses/by/3.0/
+              Copied from: https://tonejs.github.io/audio/salamander/  (Tone.js audio collection),
+              the same files as in Tunesmith Studio. Unmodified; one note every three semitones, A0 … A6.
+              While loading, the app makes them mono, skips the silence before the hammer and keeps at most
+              8 seconds with a fade-out; it pitch-shifts them by up to 1.5 semitones while playing.
+              Used for: the Piano pedal
