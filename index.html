@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  Thumpbox: a bass pedalboard in the browser. Tuner, compressor, envelope filter and drive.
+  Thumpbox: a bass pedalboard in the browser. Tuner, J-type pickups, compressor, envelope filter and drive.
   A sibling of Tunewarp (https://github.com/ubrowz/tunewarp), with the same panel.
 
   Copyright (c) 2026 Joep Rous. Released under the MIT licence: use it,
@@ -29,10 +29,10 @@
   button,select{font:inherit;color:inherit}
   :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 
-  /* the unit is drawn at 1164 px wide and scaled to the window (see fit()) */
+  /* the unit is drawn at 1300 px wide and scaled to the window (see fit()) */
   .stage{margin:0 auto}
   .unit{
-    position:relative;width:1164px;transform-origin:0 0;
+    position:relative;width:1300px;transform-origin:0 0;
     border-radius:16px;padding:26px 34px 18px;
     background:linear-gradient(180deg,var(--metal-1) 0%,var(--metal-2) 55%,var(--metal-3) 100%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.5),0 20px 50px rgba(0,0,0,.55);
@@ -128,11 +128,11 @@
   .master .kw .val{font-size:13px}
 
   /* the pedals */
-  .board{display:flex;gap:16px}
+  .board{display:flex;gap:12px}
   .pedal{flex:1;min-width:0;position:relative;border-radius:14px;padding:14px 8px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;
     background:linear-gradient(180deg,#3b3e43 0%,#2c2e33 60%,#26282c 100%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.45),0 6px 14px rgba(0,0,0,.45)}
-  .pedal.tuner{flex:.7}
+  .pedal.tuner{flex:.6}
   .pedal .plate{align-self:stretch;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:0 6px}
   .pedal h2{margin:0;font-size:15px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--cream)}
   .pedal .sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--print)}
@@ -154,7 +154,7 @@
   #msg.warn,.status .bt{color:#ff8a6a}
   .status .bt{margin-left:auto}
 
-  .help{max-width:1164px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
+  .help{max-width:1300px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
   .help p{margin:4px 0}
   .reqs b{color:#ff8a6a;font-weight:600;display:block}
   .reqs b[hidden]{display:none}
@@ -190,7 +190,7 @@
   <i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
 
   <header class="top">
-    <div class="brand"><h1>Thump<span>box</span></h1><div class="print">Bass pedalboard · four pedals</div></div>
+    <div class="brand"><h1>Thump<span>box</span></h1><div class="print">Bass pedalboard · five pedals</div></div>
     <div class="routing">
       <div class="dev"><label class="print" for="inDev">In</label><span class="box"><span class="led" id="inLed"></span><select id="inDev"><option value="">Audio interface (picked on Start)</option></select></span></div>
       <div class="dev" id="outRow"><label class="print" for="outDev">Out</label><span class="box"><span class="led" id="outLed"></span><select id="outDev"><option value="">This computer's output</option></select></span></div>
@@ -223,6 +223,7 @@
           </div>
           <div class="rule"></div>
           <div class="chain" id="chain">
+            <span id="cJ"><span class="lab">J-TYPE </span><b id="vJ">off</b></span>
             <span id="cComp"><span class="lab">COMP </span><b id="vComp">off</b></span>
             <span id="cEnv"><span class="lab">ENVELOPE </span><b id="vEnv">off</b></span>
             <span id="cDrive"><span class="lab">DRIVE </span><b id="vDrive">off</b></span>
@@ -250,14 +251,15 @@
   <p class="reqs"><b id="reqsWarn" hidden>This browser cannot choose an output, and Thumpbox is untested here.</b>
     Needs Chrome or Edge on a computer, an audio interface with an instrument input (such as the Audient EVO 4) and wired
     headphones. Tested only on a Mac with Chrome and an EVO 4.</p>
-  <p>Keys: <kbd>1</kbd>–<kbd>4</kbd> the footswitches, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
+  <p>Keys: <kbd>1</kbd>–<kbd>5</kbd> the footswitches, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
   <p>The pedals add no delay of their own; what the display shows is the audio interface and the browser. Nothing is recorded or sent anywhere.</p>
 </div>
 
 <!-- The pedals run on the browser's audio thread, in blocks of 128 samples, one after the other:
-     compressor → envelope filter → drive → level. The tuner listens to the input before them. -->
+     J-type pickups → compressor → envelope filter → drive → level. The tuner listens to the input before them. -->
 <script type="text/plain" id="fxSrc">
 const TAU = 2 * Math.PI;
+const JT_TAPS = 512, JT_OPENS = [41.2, 55, 73.4, 98];
 const onePole = (sec, sr) => 1 - Math.exp(-1 / (sec * sr));   // a smoothing step that settles in about sec
 
 class Pedals extends AudioWorkletProcessor {
@@ -266,12 +268,17 @@ class Pedals extends AudioWorkletProcessor {
     const sr = sampleRate;
     this.p = {
       gain: 1, mute: false, chan: -1,
+      jtype: { on: false, tone: 100 },
       comp: { on: false, sustain: 50, attack: 50, level: 0 },
       env: { on: false, sens: 50, reso: 40, blend: 70 },
       drive: { on: false, drive: 40, tone: 50, blend: 50 },
     };
     // input: which channel has the bass (as in Tunewarp)
     this.live = 0; this.lv = [0, 0]; this.lean = 0; this.hold = 0; this.holdFall = Math.pow(0.01, 128 / (30 * sr));
+    // J-type: one filter per string and one for before the first note (designed on the page, see jDesign there),
+    // run over the last 512 samples; a change of string fades from the old filter to the new one over 30 ms
+    this.jFirs = null; this.jE = [1, 0, 0, 0, 0]; this.jBuf = new Float64Array(2 * JT_TAPS); this.jW = 0;
+    this.jCur = 4; this.jPrev = 4; this.jX = 1; this.jXK = 1 / (0.03 * sr); this.jT = 0; this.ez1 = 0; this.ez2 = 0;
     // compressor: the level in dB, followed with the attack going up and 250 ms coming down
     this.cl = -120; this.cR = onePole(0.25, sr); this.grMax = 0;
     // envelope filter: a follower, and a resonant low-pass (state-variable, trapezoidal)
@@ -280,7 +287,7 @@ class Pedals extends AudioWorkletProcessor {
     this.hpA = 1 / (1 + TAU * 120 / sr); this.hpX = 0; this.hpY = 0; this.hPrev = 0; this.tY = 0;
     this.dcA = 1 / (1 + TAU * 10 / sr); this.dcX = 0; this.dcY = 0;      // the shaper is lopsided (warmer): it makes DC, taken out again
     // each pedal fades in and out over about 10 ms, so a footswitch never clicks
-    this.m = { comp: 0, env: 0, drive: 0, out: 1 }; this.mK = onePole(0.01, sr);
+    this.m = { jtype: 0, comp: 0, env: 0, drive: 0, out: 1 }; this.mK = onePole(0.01, sr);
     this.gS = 1; this.dGS = 1; this.gK = onePole(0.03, sr);
     this.peak = 0; this.opk = 0; this.over = false; this.tell = 0;
     this.set((opts && opts.processorOptions) || {});
@@ -290,8 +297,15 @@ class Pedals extends AudioWorkletProcessor {
   set(m){
     const p = this.p;
     for (const k of ["gain", "mute", "chan"]) if (m[k] !== undefined) p[k] = m[k];
-    for (const k of ["comp", "env", "drive"]) if (m[k]) Object.assign(p[k], m[k]);
-    const sr = sampleRate, c = p.comp, e = p.env, d = p.drive;
+    if (m.jfir){ this.jFirs = m.jfir.firs; this.jE = m.jfir.elec; }
+    // the note the tuner hears picks the string: the one it is lowest on, frets 0–4 (as played in first position)
+    if (m.f0 > 0){
+      let s = 0; for (let k = 1; k < 4; k++) if (m.f0 >= JT_OPENS[k] * 0.98) s = k;
+      if (s !== this.jCur){ this.jPrev = this.jCur; this.jCur = s; this.jX = 0; }
+    }
+    for (const k of ["jtype", "comp", "env", "drive"]) if (m[k]) Object.assign(p[k], m[k]);
+    const sr = sampleRate, c = p.comp, e = p.env, d = p.drive, j = p.jtype;
+    this.jTK = 1 - Math.exp(-TAU * 300 * Math.pow(16000 / 300, j.tone / 100) / sr);   // the tone knob: 300 Hz … 16 kHz
     // compressor: more sustain is a lower threshold and a higher ratio
     const s = c.sustain / 100;
     this.thr = -6 - 24 * s; this.ratio = 1.5 + 6.5 * s; this.knee = 8;
@@ -336,15 +350,34 @@ class Pedals extends AudioWorkletProcessor {
     const src = nch ? inp[Math.min(this.live, nch - 1)] : null;
 
     const m = this.m, mK = this.mK, sr = sampleRate;
-    const tComp = p.comp.on ? 1 : 0, tEnv = p.env.on ? 1 : 0, tDrive = p.drive.on ? 1 : 0, tOut = p.mute ? 0 : 1;
+    const tJ = p.jtype.on ? 1 : 0, tComp = p.comp.on ? 1 : 0, tEnv = p.env.on ? 1 : 0, tDrive = p.drive.on ? 1 : 0, tOut = p.mute ? 0 : 1;
     for (let i = 0; i < n; i++){
       const raw = src ? src[i] : 0;
       const a = Math.abs(raw); if (a > this.peak) this.peak = a;
       if (mon) mon[i] = raw;
       let x = raw;
 
-      m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
+      m.jtype += (tJ - m.jtype) * mK; m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
 
+      // J-type: the filter bank, the tone knob, the level
+      {
+        const B = this.jBuf, T = JT_TAPS, w = this.jW, base = w + T;
+        B[w] = x; B[base] = x; this.jW = (w + 1) % T;
+        if (this.jFirs && m.jtype > 1e-4){           // off, it only keeps the last 512 samples, so it comes in settled
+          let y = 0; const h = this.jFirs[this.jCur];
+          for (let k = 0; k < T; k++) y += h[k] * B[base - k];
+          if (this.jX < 1){
+            let yp = 0; const hp = this.jFirs[this.jPrev];
+            for (let k = 0; k < T; k++) yp += hp[k] * B[base - k];
+            y = yp + (y - yp) * this.jX; this.jX = Math.min(1, this.jX + this.jXK);
+          } else this.jX = 1;
+          // the pickups' own resonance (a biquad, direct form II transposed), then the tone knob
+          const E = this.jE, v = E[0] * y + this.ez1;
+          this.ez1 = E[1] * y - E[3] * v + this.ez2; this.ez2 = E[2] * y - E[4] * v;
+          this.jT += (v - this.jT) * this.jTK;
+          x += (this.jT - x) * m.jtype;
+        } else this.jX = 1;
+      }
       // compressor
       {
         const l = 20 * Math.log10(Math.abs(x) + 1e-9);
@@ -393,7 +426,7 @@ class Pedals extends AudioWorkletProcessor {
 
     this.tell += n;
     if (this.tell >= sr / 20){
-      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, gr: this.grMax, fc: this.fc, live: this.live, nch });
+      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, gr: this.grMax, fc: this.fc, jStr: this.jCur, live: this.live, nch });
       this.tell = 0; this.peak = 0; this.opk = 0; this.over = false; this.grMax = 0;
     }
     return true;
@@ -412,6 +445,7 @@ const signed = v => v > 0 ? "+" + v : v < 0 ? "−" + -v : "0";
 const K = { set: "thumpbox-settings", out: "thumpbox-output", input: "thumpbox-input" };
 const DEFAULTS = {
   vol: 50, ref: 440, mute: false,
+  jtype: { on: false, pickup: 50, tone: 100, amount: 100 },
   comp: { on: false, sustain: 50, attack: 50, level: 0 },
   env: { on: false, sens: 50, reso: 40, blend: 70 },
   drive: { on: false, drive: 40, tone: 50, blend: 50 },
@@ -420,7 +454,7 @@ const S = structuredClone(DEFAULTS);
 try {
   const saved = JSON.parse(localStorage.getItem(K.set) || "{}");
   for (const k of ["vol", "ref", "mute"]) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
-  for (const k of ["comp", "env", "drive"]) if (saved[k]) for (const j in S[k]) if (typeof saved[k][j] === typeof S[k][j]) S[k][j] = saved[k][j];
+  for (const k of ["jtype", "comp", "env", "drive"]) if (saved[k]) for (const j in S[k]) if (typeof saved[k][j] === typeof S[k][j]) S[k][j] = saved[k][j];
 } catch(e){}
 const save = () => localStorage.setItem(K.set, JSON.stringify(S));
 let run = null;                                            // { ctx, stream, node, an, buf, timer, … }
@@ -428,7 +462,97 @@ let run = null;                                            // { ctx, stream, nod
 const gainOf = vol => 4 * Math.pow(vol / 100, 2);          // halfway is as loud as it comes in, the top 4× (+12 dB)
 function send(){
   if (!run) return;
-  run.node.port.postMessage({ gain: gainOf(S.vol), mute: S.mute, comp: S.comp, env: S.env, drive: S.drive });
+  run.node.port.postMessage({ gain: gainOf(S.vol), mute: S.mute, jtype: S.jtype, jfir: jDesignFor(run.ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive });
+}
+
+/* ---------- the J-type's filters ---------- */
+
+// A pickup at a distance d from the bridge hears a string's vibration at frequency f as sin(π f d / (f_open L)), with
+// f_open the open string and L the scale length: where that is near 0 it misses that harmonic. Fretting does not change
+// it (a shorter string vibrates faster by the same factor), so it depends on the string only. A J's two pickups add,
+// so some harmonics cancel and others double: the scooped mids and the growl. Per string, the filter turns what the P
+// pickup hears into what the J pickups would: their ratio, as a 512-tap minimum-phase filter (no delay to speak of).
+// Where the P pickup hears almost nothing, the lift is limited. A fifth filter, averaged over the strings, is for
+// before the first note. Positions approximate, from the saddles of a 34" Fender: P 155 mm, J neck 165, J bridge 90.
+const JT = { L: 864, dP: 155, dN: 165, dB: 90, opens: [41.2, 55, 73.4, 98], taps: 512, nfft: 2048 };
+function fft(re, im, inv){                                 // in place, radix 2
+  const n = re.length;
+  for (let i = 1, j = 0; i < n; i++){
+    let b = n >> 1; for (; j & b; b >>= 1) j ^= b; j ^= b;
+    if (i < j){ [re[i], re[j]] = [re[j], re[i]]; [im[i], im[j]] = [im[j], im[i]]; }
+  }
+  for (let len = 2; len <= n; len <<= 1){
+    const a = (inv ? 2 : -2) * Math.PI / len, wr = Math.cos(a), wi = Math.sin(a);
+    for (let i = 0; i < n; i += len){
+      let cr = 1, ci = 0;
+      for (let k = 0; k < len / 2; k++){
+        const p = i + k, q = p + len / 2, tr = re[q] * cr - im[q] * ci, ti = re[q] * ci + im[q] * cr;
+        re[q] = re[p] - tr; im[q] = im[p] - ti; re[p] += tr; im[p] += ti;
+        const nr = cr * wr - ci * wi; ci = cr * wi + ci * wr; cr = nr;
+      }
+    }
+  }
+  if (inv) for (let i = 0; i < n; i++){ re[i] /= n; im[i] /= n; }
+}
+// The pickups themselves: a P's humbucker resonates lower (about 2.9 kHz with the cable) than a J's single coils
+// (3.8 kHz, higher with both on). As a biquad: the P's peak taken out, the J's put in.
+function jElec(wN, wB, sr){
+  const K = 2 * sr, warp = f => K * Math.tan(Math.PI * f / sr);
+  const wz = warp(2900), qz = 1.5, wp = warp(3800 * (1 + 0.2 * Math.min(wN, wB))), qp = 1.6;
+  const n0 = K * K + wz / qz * K + wz * wz, n1 = 2 * (wz * wz - K * K), n2 = K * K - wz / qz * K + wz * wz;
+  const d0 = K * K + wp / qp * K + wp * wp, d1 = 2 * (wp * wp - K * K), d2 = K * K - wp / qp * K + wp * wp, kk = wp * wp / (wz * wz);
+  return [kk * n0 / d0, kk * n1 / d0, kk * n2 / d0, d1 / d0, d2 / d0];
+}
+function biquadMag2(q, f, sr){
+  const w = 2 * Math.PI * f / sr, c1 = Math.cos(w), s1 = Math.sin(w), c2 = Math.cos(2 * w), s2 = Math.sin(2 * w);
+  const nr = q[0] + q[1] * c1 + q[2] * c2, ni = -(q[1] * s1 + q[2] * s2), dr = 1 + q[3] * c1 + q[4] * c2, di = -(q[3] * s1 + q[4] * s2);
+  return (nr * nr + ni * ni) / (dr * dr + di * di);
+}
+// pickup 0 … 100: neck … both … bridge, like a J's two volume knobs; amount: 100% as computed, more exaggerates
+function jDesign(pickup, amount, sr){
+  const u = pickup / 100, wN = Math.min(1, 2 - 2 * u), wB = Math.min(1, 2 * u), N = JT.nfft, H = N / 2, T = JT.taps;
+  const elec = jElec(wN, wB, sr), firs = [];
+  for (let st = 0; st <= 4; st++){
+    const strs = st < 4 ? [JT.opens[st]] : JT.opens;
+    const re = new Float64Array(N), im = new Float64Array(N);
+    for (let k = 0; k <= H; k++){
+      const f = Math.max(k, 0.25) * sr / N; let pj = 0, pp = 0;
+      for (const fo of strs){
+        const c = Math.PI * f / (fo * JT.L), jv = wN * Math.sin(c * JT.dN) + wB * Math.sin(c * JT.dB), pv = Math.sin(c * JT.dP);
+        const e = 0.3 * Math.min(1, c * JT.dP);            // limits the lift where the P hears almost nothing (≤ about +10 dB)
+        pj += jv * jv; pp += pv * pv + e * e;
+      }
+      let d = Math.max(-18, Math.min(15, 10 * Math.log10(pj / pp)));
+      d *= (f < 6000 ? 1 : Math.max(0, 2 - f / 6000)) * amount / 100;   // above 6 kHz it fades out
+      re[k] = d * Math.LN10 / 20; if (k && k < H) re[N - k] = re[k];
+    }
+    // minimum phase from the log magnitude, by the cepstrum
+    fft(re, im, true);
+    for (let k = 1; k < H; k++){ re[k] *= 2; im[k] *= 2; }
+    for (let k = H + 1; k < N; k++){ re[k] = 0; im[k] = 0; }
+    fft(re, im, false);
+    for (let k = 0; k < N; k++){ const m = Math.exp(re[k]), ph = im[k]; re[k] = m * Math.cos(ph); im[k] = m * Math.sin(ph); }
+    fft(re, im, true);
+    const h = new Float32Array(T);
+    for (let k = 0; k < T; k++) h[k] = re[k] * (k < T - 64 ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (k - T + 64) / 64));
+    // as loud as the P on a typical bass spectrum (falling 3 dB an octave, 40 Hz … 4 kHz), the resonance included
+    const r2 = new Float64Array(N), i2 = new Float64Array(N); r2.set(h); fft(r2, i2, false);
+    let pw = 0, ws = 0;
+    for (let k = 1; k < H; k++){
+      const f = k * sr / N; if (f < 40 || f > 4000) continue;
+      const w = 1 / (f * f);
+      pw += w * (r2[k] * r2[k] + i2[k] * i2[k]) * biquadMag2(elec, f, sr); ws += w;
+    }
+    const g = Math.sqrt(ws / pw); for (let k = 0; k < T; k++) h[k] *= g;
+    firs.push(h);
+  }
+  return { firs, elec };
+}
+const jCache = {};
+function jDesignFor(sr){
+  const key = S.jtype.pickup + "," + S.jtype.amount + "," + sr;
+  if (jCache.key !== key){ jCache.key = key; jCache.v = jDesign(S.jtype.pickup, S.jtype.amount, sr); }
+  return jCache.v;
 }
 
 /* ---------- the unit, scaled to the window ---------- */
@@ -436,9 +560,9 @@ function send(){
 function fit(){
   const unit = $("#unit"), stage = $("#stage");
   if (innerWidth < 760){ unit.style.transform = ""; stage.style.width = stage.style.height = ""; return; }
-  const k = Math.min(1, (document.documentElement.clientWidth - 32) / 1164);
+  const k = Math.min(1, (document.documentElement.clientWidth - 32) / 1300);
   unit.style.transform = k < 1 ? `scale(${k})` : "";
-  stage.style.width = 1164 * k + "px";
+  stage.style.width = 1300 * k + "px";
   stage.style.height = unit.offsetHeight * k + "px";
 }
 addEventListener("resize", fit);
@@ -473,7 +597,7 @@ const capSvg = size => `<svg width="${size}" height="${size}" viewBox="0 0 100 1
 
 // A labelled knob with a ring of 13 lights. c: { label, title, min, max, step, rest, get, set, fmt, size }
 function makeKnob(parent, c){
-  const size = c.size || 48, ring = size / 2 + 10, well = size + 24, off = 12;
+  const size = c.size || 44, ring = size / 2 + 10, well = size + 24, off = 12;
   const w = document.createElement("div"); w.className = "kw";
   w.innerHTML = `<div class="print w"${c.title ? ` title="${c.title}"` : ""}>${c.label}</div>
     <div class="well" style="width:${well}px;height:${well}px"><div class="knob" role="slider" tabindex="0" aria-label="${c.aria || c.label}"
@@ -509,25 +633,34 @@ makeKnob($("#master"), {
 /* ---------- the pedals ---------- */
 
 const pct = v => v + "%";
+// the pickup knob: one pickup full, the other turned down, as on a J
+const pickupName = v => v === 0 ? "neck" : v === 100 ? "bridge" : v === 50 ? "both" : v < 50 ? "N + B " + 2 * v + "%" : "N " + (200 - 2 * v) + "% + B";
 const PEDALS = [
   { id: "tuner", name: "Tuner", sub: "mutes to tune", key: "1",
     knobs: [{ k: "ref", label: "A =", aria: "Tuning reference, the A above middle C", min: 432, max: 446, step: 1, rest: 440, fmt: v => v + " Hz",
               title: "The pitch of A4. 440 Hz is the standard." }],
     note: "The footswitch silences the output while you tune. The display always shows the note." },
-  { id: "comp", name: "Comp", sub: "compressor", key: "2",
+  { id: "jtype", name: "J-Type", sub: "jazz-style pickups", key: "2",
+    knobs: [
+      { k: "pickup", label: "Pickup", min: 0, max: 100, step: 1, rest: 50, fmt: v => pickupName(v),
+        title: "Neck … both … bridge, like a J's two volume knobs: one stays full, the other is turned down" },
+      { k: "tone", label: "Tone", min: 0, max: 100, step: 1, rest: 100, fmt: pct, title: "Like a passive tone knob: 100% is fully open" },
+      { k: "amount", label: "Amount", min: 0, max: 150, step: 5, rest: 100, fmt: pct, title: "100% is how a J would differ; more exaggerates it, less tones it down" },
+    ], note: "Makes a P bass sound like a J's two single coils, per string. Both on: scooped mids and growl. Bridge alone: the nasal solo sound." },
+  { id: "comp", name: "Comp", sub: "compressor", key: "3",
     knobs: [
       { k: "sustain", label: "Sustain", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "How much it evens out: the threshold goes down and the ratio up" },
       { k: "attack", label: "Attack", min: 0, max: 100, step: 1, rest: 50, fmt: v => { const ms = 0.5 * Math.pow(100, v / 100); return (ms < 10 ? ms.toFixed(1) : Math.round(ms)) + " ms"; },
         title: "How fast it grabs a note. Slower lets the pluck through" },
       { k: "level", label: "Level", min: -12, max: 12, step: 1, rest: 0, fmt: v => signed(v) + " dB", title: "On top of the automatic make-up" },
     ], note: "Evens out soft and hard notes, and lets long notes ring on. The display shows how much it takes off." },
-  { id: "env", name: "Envelope", sub: "auto-wah", key: "3",
+  { id: "env", name: "Envelope", sub: "auto-wah", key: "4",
     knobs: [
       { k: "sens", label: "Sens", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "How far a pluck opens the filter" },
       { k: "reso", label: "Peak", min: 0, max: 100, step: 1, rest: 40, fmt: pct, title: "The filter's resonance: more is more quack" },
       { k: "blend", label: "Blend", min: 0, max: 100, step: 1, rest: 70, fmt: pct, title: "Filtered against clean" },
     ], note: "A filter that opens with every pluck and closes as the note fades: the funk quack. Harder plucks open it further." },
-  { id: "drive", name: "Drive", sub: "with clean blend", key: "4",
+  { id: "drive", name: "Drive", sub: "with clean blend", key: "5",
     knobs: [
       { k: "drive", label: "Drive", min: 0, max: 100, step: 1, rest: 40, fmt: pct, title: "How hard the dirty path is pushed" },
       { k: "tone", label: "Tone", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "The dirty path's brightness" },
@@ -555,7 +688,7 @@ for (const pd of PEDALS){
   const kn = el.querySelector(".knobs");
   for (const c of pd.knobs){
     const obj = pd.id === "tuner" ? S : S[pd.id];
-    makeKnob(kn, { ...c, get: () => obj[c.k], set: v => { obj[c.k] = v; save(); send(); if (pd.id === "tuner") $("#refV").textContent = v; } });
+    makeKnob(kn, { ...c, get: () => obj[c.k], set: v => { obj[c.k] = v; save(); send(); if (pd.id === "tuner") $("#refV").textContent = v; if (pd.id === "jtype") showChain(); } });
   }
   if (pd.note){ const nt = document.createElement("div"); nt.className = "note"; nt.textContent = pd.note; kn.after(nt); }
   el.querySelector(".foot").addEventListener("click", () => setOn(pd.id, !isOn(pd.id)));
@@ -567,6 +700,7 @@ $("#refV").textContent = S.ref;
 // the bottom line of the display: what each pedal is doing
 function showChain(live){
   const set = (id, on, text) => { $("#c" + id).classList.toggle("off", !on); $("#v" + id).textContent = on ? text : "off"; };
+  set("J", S.jtype.on, pickupName(S.jtype.pickup) + (live && run && live.jStr !== undefined ? " · " + ["E", "A", "D", "G", "–"][live.jStr] : ""));
   set("Comp", S.comp.on, live && run ? (live.gr >= 0.5 ? "−" + live.gr.toFixed(0) + " dB" : "0 dB") : "on");
   set("Env", S.env.on, live && run ? Math.round(live.fc) + " Hz" : "on");
   set("Drive", S.drive.on, "on");
@@ -757,8 +891,9 @@ async function start(){
   const node = new AudioWorkletNode(ctx, "thumpbox-pedals", {
     numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
     channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete",
-    processorOptions: { gain: gainOf(S.vol), mute: S.mute, comp: S.comp, env: S.env, drive: S.drive },
+    processorOptions: { gain: gainOf(S.vol), mute: S.mute, jtype: S.jtype, jfir: jDesignFor(ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive },
   });
+  node.onprocessorerror = e => { console.error("Thumpbox pedals stopped:", e); msg("The pedals stopped with an error on the audio thread. Please tell what the console says (⌥⌘J).", true); };
   src.connect(node);
   node.connect(ctx.destination, 0);
   // the tuner listens to the input as played, before the pedals
@@ -772,7 +907,7 @@ async function start(){
     if (!run) return;
     const d = e.data;
     run.peak = Math.max(run.peak, d.peak); run.outPeak = Math.max(run.outPeak, d.outPeak || 0); run.over = run.over || !!d.over;
-    run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc;
+    run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc; run.jStr = d.jStr;
   };
   run.timer = setInterval(tick, 50);
   track.addEventListener("ended", () => { if (run && run.stream === stream){ stop(); msg("The input went away. Pick it again and Start.", true); } });
@@ -786,10 +921,19 @@ function btCheck(outs){
   $("#btWarn").hidden = !(o && BLUETOOTH.test(o.label));
 }
 
-$("#go").addEventListener("click", () => { if (run) stop(); else start(); });
+// any failure while starting is said in the status strip (and the console), never swallowed
+async function startSafe(){
+  try { await start(); }
+  catch (err){
+    console.error("Thumpbox could not start:", err);
+    if (run){ try { stop(); } catch(e){} }
+    msg("Could not start: " + (err && (err.name ? err.name + ": " : "") + (err.message || err)) + ". Please tell what this says.", true);
+  }
+}
+$("#go").addEventListener("click", () => { if (run) stop(); else startSafe(); });
 $("#inDev").addEventListener("change", () => {
   localStorage.setItem(K.input, $("#inDev").value);
-  if (run){ stop(); start(); }
+  if (run){ stop(); startSafe(); }
 });
 $("#outDev").addEventListener("change", async () => {
   const id = $("#outDev").value;
@@ -835,7 +979,7 @@ function tick(){
   if (!st) return;
   meter("#mIn", "#clipIn", meterState.in, st.peak, st.peak >= 0.99);
   meter("#mOut", "#clipOut", meterState.out, st.outPeak, st.over);
-  showChain({ gr: st.gr, fc: st.fc });
+  showChain({ gr: st.gr, fc: st.fc, jStr: st.jStr });
   st.peak = 0; st.outPeak = 0; st.over = false; st.gr = 0;
   const ms = Math.round(st.chain * 1000);
   $("#delay").textContent = ms + " ms";
@@ -845,6 +989,7 @@ function tick(){
   let s = 0; for (const v of st.buf) s += v * v;
   const p = Math.sqrt(s / st.buf.length) > 0.002 ? detectPitch(st.buf, st.ctx.sampleRate) : null;
   if (p && p.clarity > 0.85 && p.hz > 26 && p.hz < 1100){
+    st.node.port.postMessage({ f0: p.hz });                // the J-type follows the string
     const m = 69 + 12 * Math.log2(p.hz / S.ref), midi = Math.round(m);
     st.hist.push(midi); if (st.hist.length > 3) st.hist.shift();
     // the cents of the last few readings of this note, the middle one shown: steady while the string rings
