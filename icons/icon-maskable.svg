@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32">
+  <title>Thumpbox (maskable)</title>
+  <!-- A stompbox: cream enclosure, two orange knobs, the footswitch. Full-bleed tile, the drawing shrunk into the safe circle. Tile and gold bar as in the family
+       (threeline, 42, boids-society, tailwind-tally, tunewarp); cream and orange from Thumpline. -->
+  <rect width="32" height="32" fill="#14171D"/>
+  <g transform="translate(16 16) scale(0.84) translate(-16 -16)">
+  <rect x="8.5" y="4.5" width="15" height="16.5" rx="2.6" fill="none" stroke="#F2EDE4" stroke-width="2"/>
+  <circle cx="12.6" cy="9.2" r="1.9" fill="#E0885A"/>
+  <circle cx="19.4" cy="9.2" r="1.9" fill="#E0885A"/>
+  <circle cx="16" cy="16" r="2.6" fill="#F2EDE4"/>
+  <rect x="6" y="23.6" width="20" height="3.4" rx="1.7" fill="#F5C542"/>
+  </g>
+</svg>

@@ -1,6 +1,6 @@
 # Thumpbox
 
-A bass pedalboard in a single HTML page: tuner, J-type pickups, compressor, envelope filter and drive. Play the bass through an audio
+A bass pedalboard in a single HTML page: tuner, J-type pickups, compressor, envelope filter, drive and keys. Play the bass through an audio
 interface and hear it through the pedals in the headphones, or send it on to an amp. A sibling of
 [Tunewarp](https://github.com/ubrowz/tunewarp), with the same panel.
 
@@ -20,6 +20,12 @@ python3 -m http.server 8766 --bind 127.0.0.1   # in this folder
 Then open http://127.0.0.1:8766/. From `file://` it works too, but Chrome forgets the microphone permission there, so the
 device names only show after Start.
 
+**As an app, without the server or internet:** with the page open from the server as above, use Chrome's install button
+at the right of the address bar (or ⋮ → Cast, save and share → Install page as app). Thumpbox then opens from the Dock or
+Launchpad in its own window, also with the server stopped and offline: it keeps a copy of itself (`sw.js`). When the
+server runs, the app loads the newest version from it and keeps that. Always use the same address (`127.0.0.1`, port
+8766): another port is another app to Chrome. Not from `file://`: Chrome can only install a page that is served.
+
 ## Setup
 
 The same as Tunewarp: wired headphones in the EVO 4, its **monitor mix fully to playback** (or you hear the dry bass on
@@ -29,12 +35,12 @@ line output: its own gain and gate crackle on finger noise.
 
 ## The pedals
 
-In a fixed order, like a board: **tuner → J-type → compressor → envelope filter → drive → level**. Each has a footswitch (or the
+In a fixed order, like a board: **J-type → compressor → envelope filter → drive → keys → level**. Each has a footswitch (or the
 keys 1–5) with a light. Switching fades over about 10 ms, so it never clicks. Every pedal keeps running while off, so it
 comes in already settled.
 
-- **Tuner**: the display always shows the note, how far off it is (−50…+50 cents, green within ±3) and its frequency.
-  The footswitch mutes the output while you tune. **A =** sets the reference, 432–446 Hz (440 standard). It listens to
+- **Tuner**, beside the display rather than on the board: the display always shows the note, how far off it is
+  (−50…+50 cents, green within ±3) and its frequency. **MUTE** (or T) silences the output while you tune. **A =** sets the reference, 432–446 Hz (440 standard). It listens to
   the bass before the pedals.
 - **J-Type**: makes a Precision bass sound like a Jazz bass's two single coils, per string (see below).
   - **Pickup**: neck … both … bridge, like a J's two volume knobs: one stays full, the other is turned down.
@@ -57,8 +63,35 @@ comes in already settled.
     against aliasing, then through a tone low-pass.
   - **Blend** mixes it with the full clean sound, so the low end stays clean.
   - **Drive**, **Tone** (600 Hz–10 kHz), **Blend**.
+- **Keys**: an electric piano shaped from your own note (see below).
+  - **Bell**: the hammer, how bright and bell-like each pluck starts. It fades in about a quarter of a second, the
+    highest overtones first.
+  - **Blend**: keys against your bass. **Level**: ±12 dB.
+  - **Chords** (the switch, or C): a power chord an octave up: the octave, the fifth above it and the next octave.
+  - **Grit** (the switch, or G): the keys made by distorting the note instead of shifting it: an organ-like fuzz.
 - **Level** (off … +12 dB; halfway is as loud as it comes in). Past 0.7 the output is rounded off with a tanh instead
   of clipping; the OUT meter's CLIP light shows when it is rounded off hard.
+
+### How the Keys work
+
+Neither way works out which note you play, so neither can play a wrong one.
+
+**Clean (the default):** additive, from fixed pitch shifts.
+- A copy of the bass, low-passed at 220 Hz (two poles), is mostly the note's fundamental.
+- Four read heads, as in Tunewarp's shifter, play it back at 2, 3, 4 and 6 times the speed. They jump back by whole
+  vibrations of the note, measured on the input; a wrong measurement costs a soft blip, not a wrong pitch.
+  That gives the note's 2nd, 3rd, 4th and 6th harmonics as clean partials, a little behind (up to one jump).
+- The body is the note with a little of partials 2–4. A pluck (the quick level jumping above a slow one) sets off
+  the hammer: more of every partial, fading over about a quarter of a second, the higher the faster.
+- The chord: partials 2, 3 and 4 are exactly the octave, the fifth above it and the double octave.
+- Nothing is distorted, so two notes at once sound like two notes.
+
+**Grit:** waveshaping. The low-passed copy is brought to one level and bent by Chebyshev polynomials, which on a pure
+tone make exactly its harmonics. On anything else, such as two notes or strings ringing along, they also make sum and
+difference tones, as any distortion does: an organ-like fuzz rather than keys.
+
+Both sound like electric keys, not a recorded grand. That would need the note itself: the experiment is on the
+`piano-experiment` branch.
 
 ### How the J-Type works
 
@@ -94,13 +127,12 @@ per harmonic to ±3 dB, and it was hard to hear.
 With two input channels it follows the one being played, as Tunewarp does. Settings are kept in `localStorage`.
 
 **R** saves the last 6 seconds of the bass as played (before the pedals) as a WAV file in Downloads, for instance to
-show what a pedal did with a passage. The piano pedal experiment is on the `piano-experiment` branch: it isn't reliable
-enough yet to play with.
+show what a pedal did with a passage.
 
 ## How it runs
 
 One AudioWorklet (the `#fxSrc` script, loaded as a `data:` URL) runs all pedals per sample on the audio thread. The
-pedals add no delay; the DELAY on the display is the audio interface and the browser. About 2.7% CPU with all five on (the J-Type's filters are most of it; nothing while it is off).
+pedals add no delay (only the clean keys' upper partials lag a few ms); the DELAY on the display is the audio interface and the browser. About 2.7% CPU with the first four on, 2.4% more with the keys (the J-Type's filters are most of it; nothing while it is off).
 
 ## Measured (synthetic signals, headless Chrome, before any real-hardware test)
 
@@ -124,6 +156,15 @@ pedals add no delay; the DELAY on the display is the audio interface and the bro
 - **Everything at full**: the output stays within the limit, nothing breaks.
 - **Tuner mute**: silence after the fade.
 
+`tests/keys.js` (E1 to G3, plucked):
+- Clean: only the note's harmonics come out. Between them and an octave below, everything is 46–93 dB down, except
+  in the first quarter second of a low E: −32 dB, −26 dB with chords (the heads' first jumps).
+- Clean, bell 50%: at the pluck, partials 2–4 are 0–16 dB below the fundamental, and half a second on 5–20 dB lower.
+  Bell 100% makes the pluck 16 dB brighter above 1.5 kHz than bell 0%; half a second on, they are about the same.
+- Chords: partials 2–4 about as loud as the fundamental.
+- Grit: only harmonics, 52–94 dB clean between them.
+- About as loud as the bass. About 2.4% extra CPU while on; nearly nothing while off.
+
 ## Tests
 
 Headless Chrome driven over the DevTools protocol from Node 22 (no npm installs):
@@ -131,5 +172,6 @@ Headless Chrome driven over the DevTools protocol from Node 22 (no npm installs)
 ```sh
 cd tests
 node cdp.mjs "$PWD/../index.html" "$(cat pedals.js)"                  # what each pedal does to test signals
+node cdp.mjs "$PWD/../index.html" "$(cat keys.js)"                    # the keys, clean and grit: only the note's harmonics, the hammer
 node cdpmic.mjs "$PWD/../index.html" '<expr>' [w h out.png]           # with Chrome's fake microphone, for the UI
 ```
