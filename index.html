@@ -1,0 +1,869 @@
+<!DOCTYPE html>
+<!--
+  Thumpbox: a bass pedalboard in the browser. Tuner, compressor, envelope filter and drive.
+  A sibling of Tunewarp (https://github.com/ubrowz/tunewarp), with the same panel.
+
+  Copyright (c) 2026 Joep Rous. Released under the MIT licence: use it,
+  change it, pass it on, sell it — just keep this notice with it.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#141518">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<title>Thumpbox — bass pedalboard</title>
+<style>
+  :root{
+    --room:#141517; --metal-1:#34363a; --metal-2:#2a2b2f; --metal-3:#232428;
+    --well:#121315; --edge:#45484e; --print:#9ea3ab; --print-2:#c9cdd3; --white:#e7e9ec;
+    --accent:#ff8a1f; --amber:#ffb547; --amber-dim:#c98a35; --amber-hi:#ffcf8a;
+    --cream:#F2EDE4; --orange:#E0885A; --gold:#F5C542;
+    --led-g:#8ef07a; --led-a:#ffb02e; --led-r:#ff4d3d;
+    --led-g-off:#1e2f1c; --led-a-off:#3a2d14; --led-r-off:#3a1a17;
+    --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--room)}
+  body{color:var(--print-2);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;padding:16px 16px 40px}
+  button,select{font:inherit;color:inherit}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
+
+  /* the unit is drawn at 1164 px wide and scaled to the window (see fit()) */
+  .stage{margin:0 auto}
+  .unit{
+    position:relative;width:1164px;transform-origin:0 0;
+    border-radius:16px;padding:26px 34px 18px;
+    background:linear-gradient(180deg,var(--metal-1) 0%,var(--metal-2) 55%,var(--metal-3) 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.5),0 20px 50px rgba(0,0,0,.55);
+    display:flex;flex-direction:column;gap:22px;
+  }
+  .screw{position:absolute;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#8d9198,#3b3d42);box-shadow:0 1px 1px rgba(0,0,0,.6)}
+  .screw::after{content:"";position:absolute;left:2px;right:2px;top:5px;height:2px;background:#2a2b2f;transform:rotate(35deg)}
+  .screw.tl{left:12px;top:12px}.screw.tr{right:12px;top:12px}.screw.bl{left:12px;bottom:12px}.screw.br{right:12px;bottom:12px}
+  .print{font-size:11px;letter-spacing:.2em;color:var(--print);text-transform:uppercase}
+  .print.w{color:var(--white);font-weight:600}
+
+  /* top strip */
+  .top{display:flex;align-items:center;gap:24px;flex-wrap:wrap}
+  .brand h1{margin:0;font-weight:750;font-size:30px;line-height:1;letter-spacing:-.01em;color:var(--cream)}
+  .brand h1 span{color:var(--orange)}  /* as the Thumpline logo: cream, then orange */
+  .brand .print{letter-spacing:.28em;margin-top:5px}
+  .routing{flex:1;display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap;min-width:0}
+  .dev{display:flex;align-items:center;gap:10px;min-width:0}
+  .dev .box{position:relative;display:flex;align-items:center;height:36px;border-radius:8px;border:1px solid var(--edge);background:#1c1d20;box-shadow:inset 0 1px 3px rgba(0,0,0,.6);min-width:0}
+  .dev .led{position:absolute;left:12px;width:7px;height:7px;border-radius:50%;background:#3b3d42;pointer-events:none}
+  .dev .led.on{background:var(--led-g);box-shadow:0 0 6px var(--led-g)}
+  .dev select{appearance:none;-webkit-appearance:none;border:0;background:transparent;height:34px;padding:0 30px 0 28px;max-width:230px;
+    font:13px var(--mono);color:var(--white);cursor:pointer;text-overflow:ellipsis}
+  .dev select:disabled{color:var(--print);cursor:default}
+  .dev .box::after{content:"";position:absolute;right:12px;top:14px;width:6px;height:6px;border-right:1.5px solid var(--print);border-bottom:1.5px solid var(--print);transform:rotate(45deg);pointer-events:none}
+  .dev select option{background:#1c1d20;color:var(--white)}
+  .power{display:flex;align-items:center;gap:12px;height:48px;padding:0 18px 0 8px;border-radius:26px;border:1px solid #4a4d53;cursor:pointer;
+    background:linear-gradient(180deg,#3a3c41,#26272b);box-shadow:0 2px 4px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.08)}
+  .power:active{transform:translateY(1px)}
+  .power .ring{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;background:#1a1b1e;box-shadow:0 0 0 2px #6a6d73;transition:box-shadow .2s}
+  .power svg path{stroke:#6a6d73;transition:stroke .2s}
+  .power[aria-pressed="true"] .ring{box-shadow:0 0 0 2px var(--accent),0 0 14px rgba(255,138,31,.55)}
+  .power[aria-pressed="true"] svg path{stroke:var(--accent)}
+  .power .ptxt{font-size:12px;font-weight:600;letter-spacing:.22em;color:var(--white);min-width:44px;text-align:left}
+
+  /* body: meters left and right, the display and the pedals between */
+  .body{display:flex;gap:22px;align-items:stretch}
+  .meterCol{width:54px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:10px}
+  .meter{flex:1;min-height:200px;width:34px;padding:6px;border-radius:8px;background:var(--well);
+    box-shadow:inset 0 2px 4px rgba(0,0,0,.8),0 1px 0 rgba(255,255,255,.06);display:flex;flex-direction:column-reverse;gap:4px}
+  .meter i{flex:1;border-radius:2px;background:var(--led-g-off)}
+  .meter i.a{background:var(--led-a-off)} .meter i.r{background:var(--led-r-off)}
+  .meter i.on{background:var(--led-g);box-shadow:0 0 8px rgba(142,240,122,.6)}
+  .meter i.a.on{background:var(--led-a);box-shadow:0 0 8px rgba(255,176,46,.6)}
+  .meter i.r.on{background:var(--led-r);box-shadow:0 0 8px rgba(255,77,61,.6)}
+  .clip{width:12px;height:12px;border-radius:50%;background:var(--led-r-off);box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+  .clip.on{background:var(--led-r);box-shadow:0 0 10px var(--led-r)}
+
+  .main{flex:1;min-width:0;display:flex;flex-direction:column;gap:20px}
+  .upper{display:flex;gap:22px;align-items:stretch}
+
+  /* the display: the tuner, and what the pedals are doing */
+  .lcd{flex:1;border-radius:12px;padding:10px;background:#0d0e10;box-shadow:inset 0 2px 6px rgba(0,0,0,.9),0 1px 0 rgba(255,255,255,.07)}
+  .glass{position:relative;height:196px;border-radius:6px;padding:16px 22px;overflow:hidden;display:flex;flex-direction:column;
+    background:radial-gradient(ellipse at 50% 30%,#241a0c 0%,#140f08 70%);font-family:var(--mono);color:var(--amber);text-shadow:0 0 10px rgba(255,170,60,.45)}
+  .glass::after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(0,0,0,.16) 0,rgba(0,0,0,.16) 1px,transparent 1px,transparent 3px)}
+  .glass .lab{font-size:11px;letter-spacing:.2em;color:var(--amber-dim)}
+  .glass .row1{display:flex;justify-content:space-between}
+  .glass .big{display:flex;align-items:center;gap:22px;margin-top:2px}
+  #note{font-size:70px;font-weight:800;line-height:1;letter-spacing:-.03em;min-width:150px;display:flex;align-items:flex-start}
+  #note sub{font-size:24px;font-weight:600;margin:6px 0 0 4px;vertical-align:baseline}
+  .tune{flex:1;display:flex;flex-direction:column;gap:8px}
+  .tune .bar{display:flex;align-items:center;gap:3px;height:22px}
+  .tune .bar i{flex:1;height:10px;border-radius:2px;background:#3a2a12}
+  .tune .bar i.mid{height:22px;background:var(--led-g-off)}
+  .tune .bar i.on{background:var(--amber);box-shadow:0 0 8px var(--amber)}
+  .tune .bar i.mid.on{background:var(--led-g);box-shadow:0 0 10px var(--led-g)}
+  .tune .nums{display:flex;justify-content:space-between;align-items:baseline}
+  #cents{font-size:22px;font-weight:600;font-variant-numeric:tabular-nums}
+  #hz{font-size:13px;color:var(--amber-dim);font-variant-numeric:tabular-nums}
+  .tune.ok #cents{color:var(--led-g);text-shadow:0 0 10px rgba(142,240,122,.5)}
+  .glass.idle #note,.glass.idle #cents{color:var(--amber-dim);text-shadow:none}
+  .glass .rule{height:1px;background:rgba(255,181,71,.22);margin:auto 0 10px}
+  .chain{display:flex;justify-content:space-between;align-items:baseline;gap:14px}
+  .chain span.off{opacity:.38}
+  .chain b{font-size:15px;font-variant-numeric:tabular-nums}
+  #lcdStatus.mute{color:#ff8a6a;text-shadow:0 0 10px rgba(255,120,90,.5)}
+
+  /* master */
+  .master{width:150px;flex:0 0 auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+
+  /* knobs: a cap with a pointer, and a ring of lights */
+  .knob{position:absolute;border-radius:50%;cursor:ns-resize;touch-action:none;outline-offset:6px}
+  .knob svg{display:block;overflow:visible}
+  .knob .rot{transition:transform .06s linear}
+  .kw{display:flex;flex-direction:column;align-items:center;gap:3px}
+  .kw .well{position:relative}
+  .kw .dot{position:absolute;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;border-radius:50%;background:#3b3d42}
+  .kw .dot.on{background:var(--accent);box-shadow:0 0 6px var(--accent)}
+  .kw .val{font:12px var(--mono);color:var(--white);min-height:16px}
+  .kw .print{font-size:10px;letter-spacing:.16em}
+  .master .kw .print{font-size:11px;letter-spacing:.2em}
+  .master .kw .val{font-size:13px}
+
+  /* the pedals */
+  .board{display:flex;gap:16px}
+  .pedal{flex:1;min-width:0;position:relative;border-radius:14px;padding:14px 8px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;
+    background:linear-gradient(180deg,#3b3e43 0%,#2c2e33 60%,#26282c 100%);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.45),0 6px 14px rgba(0,0,0,.45)}
+  .pedal.tuner{flex:.7}
+  .pedal .plate{align-self:stretch;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 8px;padding:0 6px}
+  .pedal h2{margin:0;font-size:15px;font-weight:750;letter-spacing:.14em;text-transform:uppercase;color:var(--cream)}
+  .pedal .sub{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--print)}
+  .pedal .knobs{display:flex;justify-content:space-around;align-self:stretch;align-items:flex-start}
+  .pedal .note{font-size:11px;color:var(--print);text-align:center;line-height:1.4;padding:4px 10px 0;max-width:220px}
+  .pedal .stomp{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:auto}
+  .pedal .pled{width:12px;height:12px;border-radius:50%;background:#3a1d12;box-shadow:inset 0 1px 2px rgba(0,0,0,.6)}
+  .pedal.on .pled{background:var(--orange);box-shadow:0 0 10px var(--orange),0 0 3px #fff inset}
+  .pedal.tuner.on .pled{background:var(--led-r);box-shadow:0 0 10px var(--led-r)}
+  .foot{width:54px;height:54px;border-radius:50%;border:0;cursor:pointer;padding:0;
+    background:radial-gradient(circle at 38% 32%,#f2f3f5 0%,#b6bac0 45%,#6f737a 100%);
+    box-shadow:0 0 0 5px #1a1b1e,0 0 0 6px #4a4d53,0 4px 6px rgba(0,0,0,.6)}
+  .foot:active{transform:translateY(1px) scale(.98);box-shadow:0 0 0 5px #1a1b1e,0 0 0 6px #4a4d53,0 2px 3px rgba(0,0,0,.6)}
+  .foot span{display:block;width:30px;height:30px;margin:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25),inset 0 2px 3px rgba(255,255,255,.5)}
+  .pedal .key{font:10px var(--mono);color:var(--print);letter-spacing:.1em}
+
+  /* status strip */
+  .status{display:flex;align-items:center;gap:14px;min-height:34px;padding:8px 14px;border-radius:8px;background:#0d0e10;box-shadow:inset 0 1px 3px rgba(0,0,0,.8);font:12px var(--mono);color:var(--amber-dim)}
+  #msg.warn,.status .bt{color:#ff8a6a}
+  .status .bt{margin-left:auto}
+
+  .help{max-width:1164px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
+  .help p{margin:4px 0}
+  .reqs b{color:#ff8a6a;font-weight:600;display:block}
+  .reqs b[hidden]{display:none}
+  .reqs a{color:inherit}
+  kbd{font:12px var(--mono);border:1px solid var(--edge);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:#1c1d20;color:var(--white)}
+
+  /* a narrow window: no scaling, the parts stack */
+  @media (max-width:759px){
+    body{padding:8px 8px 32px}
+    .unit{width:100%;padding:22px 16px 16px}
+    .top{gap:14px}
+    .routing{flex:1 1 100%;order:3;flex-direction:column;align-items:stretch}
+    .dev label{width:34px}
+    .dev .box{flex:1}
+    .dev select{max-width:none;width:100%}
+    .body{flex-direction:column;gap:16px}
+    .meterCol{width:100%;flex-direction:row;gap:10px}
+    .meterCol > .print:first-child{width:34px}
+    .meter{flex:1;min-height:0;height:22px;width:auto;flex-direction:row;gap:3px;padding:5px}
+    .upper{flex-direction:column}
+    .master{width:auto}
+    .glass{height:auto;min-height:190px}
+    #note{font-size:60px;min-width:110px}
+    .chain{flex-wrap:wrap;gap:4px 14px}
+    .board{flex-wrap:wrap}
+    .pedal,.pedal.tuner{flex:1 1 calc(50% - 8px)}
+  }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+<div class="unit" id="unit">
+  <i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
+
+  <header class="top">
+    <div class="brand"><h1>Thump<span>box</span></h1><div class="print">Bass pedalboard · four pedals</div></div>
+    <div class="routing">
+      <div class="dev"><label class="print" for="inDev">In</label><span class="box"><span class="led" id="inLed"></span><select id="inDev"><option value="">Audio interface (picked on Start)</option></select></span></div>
+      <div class="dev" id="outRow"><label class="print" for="outDev">Out</label><span class="box"><span class="led" id="outLed"></span><select id="outDev"><option value="">This computer's output</option></select></span></div>
+    </div>
+    <button class="power" id="go" aria-pressed="false" title="Start or stop (Space)">
+      <span class="ring"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5v6M4.4 3.8a5.5 5.5 0 1 0 7.2 0" fill="none" stroke-width="1.8" stroke-linecap="round"/></svg></span>
+      <span class="ptxt" id="goTxt">START</span>
+    </button>
+  </header>
+
+  <div class="body">
+    <div class="meterCol">
+      <div class="print">In</div>
+      <div class="meter" id="mIn" role="meter" aria-label="Input level" aria-valuemin="-48" aria-valuemax="0" aria-valuenow="-48"></div>
+      <i class="clip" id="clipIn" title="The input is overloading: turn the gain down on the interface"></i>
+      <div class="print" style="font-size:10px">Clip</div>
+    </div>
+
+    <div class="main">
+      <div class="upper">
+        <div class="lcd"><div class="glass idle" id="glass">
+          <div class="row1 lab"><span>TUNER · A = <span id="refV">440</span> HZ</span><span id="lcdStatus">STANDBY</span></div>
+          <div class="big">
+            <div id="note" aria-live="polite">–</div>
+            <div class="tune" id="tune" title="How far the note you play is from the nearest note, in cents (a hundredth of a semitone)">
+              <div class="bar" id="tuneBar" role="meter" aria-label="How far the played note is off, in cents" aria-valuemin="-50" aria-valuemax="50" aria-valuenow="0"></div>
+              <div class="nums"><span class="lab">♭ FLAT</span><b id="cents">–</b><span class="lab">SHARP ♯</span></div>
+              <div id="hz">–</div>
+            </div>
+          </div>
+          <div class="rule"></div>
+          <div class="chain" id="chain">
+            <span id="cComp"><span class="lab">COMP </span><b id="vComp">off</b></span>
+            <span id="cEnv"><span class="lab">ENVELOPE </span><b id="vEnv">off</b></span>
+            <span id="cDrive"><span class="lab">DRIVE </span><b id="vDrive">off</b></span>
+            <span><span class="lab">DELAY </span><b id="delay">–</b></span>
+          </div>
+        </div></div>
+        <div class="master" id="master"></div>
+      </div>
+
+      <div class="board" id="board"></div>
+    </div>
+
+    <div class="meterCol">
+      <div class="print">Out</div>
+      <div class="meter" id="mOut" role="meter" aria-label="Output level" aria-valuemin="-48" aria-valuemax="0" aria-valuenow="-48"></div>
+      <i class="clip" id="clipOut" title="The output is being rounded off: turn the level down"></i>
+      <div class="print" style="font-size:10px">Clip</div>
+    </div>
+  </div>
+
+  <div class="status" role="status"><span id="msg">Press Start, or Space.</span><span class="bt" id="btWarn" hidden>Bluetooth is about 0.2 s behind: too late to play along. Use wired headphones in the interface.</span></div>
+</div>
+</div>
+<div class="help">
+  <p class="reqs"><b id="reqsWarn" hidden>This browser cannot choose an output, and Thumpbox is untested here.</b>
+    Needs Chrome or Edge on a computer, an audio interface with an instrument input (such as the Audient EVO 4) and wired
+    headphones. Tested only on a Mac with Chrome and an EVO 4.</p>
+  <p>Keys: <kbd>1</kbd>–<kbd>4</kbd> the footswitches, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
+  <p>The pedals add no delay of their own; what the display shows is the audio interface and the browser. Nothing is recorded or sent anywhere.</p>
+</div>
+
+<!-- The pedals run on the browser's audio thread, in blocks of 128 samples, one after the other:
+     compressor → envelope filter → drive → level. The tuner listens to the input before them. -->
+<script type="text/plain" id="fxSrc">
+const TAU = 2 * Math.PI;
+const onePole = (sec, sr) => 1 - Math.exp(-1 / (sec * sr));   // a smoothing step that settles in about sec
+
+class Pedals extends AudioWorkletProcessor {
+  constructor(opts){
+    super();
+    const sr = sampleRate;
+    this.p = {
+      gain: 1, mute: false, chan: -1,
+      comp: { on: false, sustain: 50, attack: 50, level: 0 },
+      env: { on: false, sens: 50, reso: 40, blend: 70 },
+      drive: { on: false, drive: 40, tone: 50, blend: 50 },
+    };
+    // input: which channel has the bass (as in Tunewarp)
+    this.live = 0; this.lv = [0, 0]; this.lean = 0; this.hold = 0; this.holdFall = Math.pow(0.01, 128 / (30 * sr));
+    // compressor: the level in dB, followed with the attack going up and 250 ms coming down
+    this.cl = -120; this.cR = onePole(0.25, sr); this.grMax = 0;
+    // envelope filter: a follower, and a resonant low-pass (state-variable, trapezoidal)
+    this.ef = 0; this.eA = onePole(0.003, sr); this.eR = onePole(0.15, sr); this.ic1 = 0; this.ic2 = 0; this.fc = 120; this.fcShown = 0;
+    // drive: the dirty path high-passed at 120 Hz (the lows stay in the clean path), shaped at twice the rate, then a tone low-pass
+    this.hpA = 1 / (1 + TAU * 120 / sr); this.hpX = 0; this.hpY = 0; this.hPrev = 0; this.tY = 0;
+    this.dcA = 1 / (1 + TAU * 10 / sr); this.dcX = 0; this.dcY = 0;      // the shaper is lopsided (warmer): it makes DC, taken out again
+    // each pedal fades in and out over about 10 ms, so a footswitch never clicks
+    this.m = { comp: 0, env: 0, drive: 0, out: 1 }; this.mK = onePole(0.01, sr);
+    this.gS = 1; this.dGS = 1; this.gK = onePole(0.03, sr);
+    this.peak = 0; this.opk = 0; this.over = false; this.tell = 0;
+    this.set((opts && opts.processorOptions) || {});
+    this.port.onmessage = e => this.set(e.data);
+  }
+
+  set(m){
+    const p = this.p;
+    for (const k of ["gain", "mute", "chan"]) if (m[k] !== undefined) p[k] = m[k];
+    for (const k of ["comp", "env", "drive"]) if (m[k]) Object.assign(p[k], m[k]);
+    const sr = sampleRate, c = p.comp, e = p.env, d = p.drive;
+    // compressor: more sustain is a lower threshold and a higher ratio
+    const s = c.sustain / 100;
+    this.thr = -6 - 24 * s; this.ratio = 1.5 + 6.5 * s; this.knee = 8;
+    this.cA = onePole(0.0005 * Math.pow(100, c.attack / 100), sr);          // 0.5 … 50 ms
+    // made up so a note at −12 dBFS comes out about as loud as it went in, then LEVEL on top
+    this.makeup = Math.min(18, -0.8 * this.gr(-12)) + c.level;
+    // envelope filter
+    this.eOpen = -6 - 30 * e.sens / 100;                                   // fully open at this level (dBFS), closed 36 dB below
+    this.Q = 0.7 + 9.3 * Math.pow(e.reso / 100, 1.5);
+    this.eWet = e.blend / 100; this.eNorm = 1 / (1 + 0.12 * (this.Q - 0.7));
+    // drive
+    this.dG = Math.pow(10, (6 + 34 * d.drive / 100) / 20);                  // +6 … +40 dB into the shaper
+    this.tK = 1 - Math.exp(-TAU * 600 * Math.pow(10000 / 600, d.tone / 100) / sr);   // 600 Hz … 10 kHz
+    this.dWet = d.blend / 100;
+  }
+
+  // gain reduction in dB (negative) for a level in dB, with a soft knee
+  gr(l){
+    const o = l - this.thr, k = this.knee, sl = 1 / this.ratio - 1;
+    if (o <= -k / 2) return 0;
+    if (o < k / 2) return sl * (o + k / 2) * (o + k / 2) / (2 * k);
+    return sl * o;
+  }
+
+  process(inputs, outputs){
+    const inp = inputs[0] || [], out = outputs[0][0], mon = outputs[1] ? outputs[1][0] : null;
+    const n = out.length, nch = inp.length, p = this.p;
+    // which channel has the bass: the louder one, once it is clearly louder for a moment,
+    // and only one being played, so an unused input's hiss never takes over
+    for (let k = 0; k < Math.min(2, nch); k++){
+      const c = inp[k]; let s = 0;
+      for (let i = 0; i < n; i++) s += c[i] * c[i];
+      this.lv[k] = 0.97 * this.lv[k] + 0.03 * (s / n);
+    }
+    if (p.chan >= 0 && p.chan < nch) this.live = p.chan;
+    else if (nch > 1){
+      const o = 1 - this.live;
+      this.hold = Math.max(this.lv[this.live], this.hold * this.holdFall);
+      if (this.lv[o] > 3e-6 && this.lv[o] > 4 * this.lv[this.live] && this.lv[o] > 0.1 * this.hold){ if (++this.lean > 40){ this.live = o; this.lean = 0; this.hold = this.lv[o]; } }
+      else this.lean = 0;
+    } else this.live = 0;
+    const src = nch ? inp[Math.min(this.live, nch - 1)] : null;
+
+    const m = this.m, mK = this.mK, sr = sampleRate;
+    const tComp = p.comp.on ? 1 : 0, tEnv = p.env.on ? 1 : 0, tDrive = p.drive.on ? 1 : 0, tOut = p.mute ? 0 : 1;
+    for (let i = 0; i < n; i++){
+      const raw = src ? src[i] : 0;
+      const a = Math.abs(raw); if (a > this.peak) this.peak = a;
+      if (mon) mon[i] = raw;
+      let x = raw;
+
+      m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
+
+      // compressor
+      {
+        const l = 20 * Math.log10(Math.abs(x) + 1e-9);
+        this.cl += (l - this.cl) * (l > this.cl ? this.cA : this.cR);
+        const r = this.gr(this.cl);
+        if (-r > this.grMax && m.comp > 0.5) this.grMax = -r;
+        const y = x * Math.pow(10, (r + this.makeup) / 20);
+        x += (y - x) * m.comp;
+      }
+      // envelope filter
+      {
+        const e = Math.abs(x);
+        this.ef += (e - this.ef) * (e > this.ef ? this.eA : this.eR);
+        const ctl = Math.max(0, Math.min(1, (20 * Math.log10(this.ef + 1e-9) - this.eOpen + 36) / 36));
+        this.fc = 120 * Math.pow(3500 / 120, ctl);
+        const gg = Math.tan(Math.PI * this.fc / sr), k = 1 / this.Q;
+        const a1 = 1 / (1 + gg * (gg + k)), a2 = gg * a1, a3 = gg * a2;
+        const v3 = x - this.ic2, v1 = a1 * this.ic1 + a2 * v3, v2 = this.ic2 + a2 * this.ic1 + a3 * v3;
+        this.ic1 = 2 * v1 - this.ic1; this.ic2 = 2 * v2 - this.ic2;
+        const y = (1 - this.eWet) * x + this.eWet * v2 * this.eNorm;
+        x += (y - x) * m.env;
+      }
+      // drive: clean (all of it) blended with dirty (above 120 Hz, shaped, toned)
+      {
+        this.hpY = this.hpA * (this.hpY + x - this.hpX); this.hpX = x;
+        const h = this.hpY;
+        this.dGS += (this.dG - this.dGS) * this.gK;
+        const G = this.dGS, b = 0.18, tb = Math.tanh(b);
+        const s1 = Math.tanh(G * 0.5 * (h + this.hPrev) + b) - tb, s2 = Math.tanh(G * h + b) - tb;
+        this.hPrev = h;
+        const dirty = 0.5 * (s1 + s2);
+        this.tY += (dirty - this.tY) * this.tK;
+        this.dcY = this.dcA * (this.dcY + this.tY - this.dcX); this.dcX = this.tY;
+        const y = (1 - this.dWet) * x + this.dWet * 0.3 * this.dcY;
+        x += (y - x) * m.drive;
+      }
+      // level, the tuner's mute, and a gentle rounding-off past 0.7 instead of a hard clip
+      this.gS += (p.gain - this.gS) * this.gK;
+      let o = x * this.gS * m.out;
+      const ao = Math.abs(o);
+      if (ao > 1) this.over = true;
+      if (ao > 0.7) o = Math.sign(o) * (0.7 + 0.3 * Math.tanh((ao - 0.7) / 0.3));
+      out[i] = o;
+      if (Math.abs(o) > this.opk) this.opk = Math.abs(o);
+    }
+
+    this.tell += n;
+    if (this.tell >= sr / 20){
+      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, gr: this.grMax, fc: this.fc, live: this.live, nch });
+      this.tell = 0; this.peak = 0; this.opk = 0; this.over = false; this.grMax = 0;
+    }
+    return true;
+  }
+}
+registerProcessor("thumpbox-pedals", Pedals);
+</script>
+
+<script>
+const $ = s => document.querySelector(s);
+const NAMES = ["C", "D♭", "D", "E♭", "E", "F", "F♯", "G", "A♭", "A", "B♭", "B"];
+const signed = v => v > 0 ? "+" + v : v < 0 ? "−" + -v : "0";
+
+/* ---------- settings, kept between visits ---------- */
+
+const K = { set: "thumpbox-settings", out: "thumpbox-output", input: "thumpbox-input" };
+const DEFAULTS = {
+  vol: 50, ref: 440, mute: false,
+  comp: { on: false, sustain: 50, attack: 50, level: 0 },
+  env: { on: false, sens: 50, reso: 40, blend: 70 },
+  drive: { on: false, drive: 40, tone: 50, blend: 50 },
+};
+const S = structuredClone(DEFAULTS);
+try {
+  const saved = JSON.parse(localStorage.getItem(K.set) || "{}");
+  for (const k of ["vol", "ref", "mute"]) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
+  for (const k of ["comp", "env", "drive"]) if (saved[k]) for (const j in S[k]) if (typeof saved[k][j] === typeof S[k][j]) S[k][j] = saved[k][j];
+} catch(e){}
+const save = () => localStorage.setItem(K.set, JSON.stringify(S));
+let run = null;                                            // { ctx, stream, node, an, buf, timer, … }
+
+const gainOf = vol => 4 * Math.pow(vol / 100, 2);          // halfway is as loud as it comes in, the top 4× (+12 dB)
+function send(){
+  if (!run) return;
+  run.node.port.postMessage({ gain: gainOf(S.vol), mute: S.mute, comp: S.comp, env: S.env, drive: S.drive });
+}
+
+/* ---------- the unit, scaled to the window ---------- */
+
+function fit(){
+  const unit = $("#unit"), stage = $("#stage");
+  if (innerWidth < 760){ unit.style.transform = ""; stage.style.width = stage.style.height = ""; return; }
+  const k = Math.min(1, (document.documentElement.clientWidth - 32) / 1164);
+  unit.style.transform = k < 1 ? `scale(${k})` : "";
+  stage.style.width = 1164 * k + "px";
+  stage.style.height = unit.offsetHeight * k + "px";
+}
+addEventListener("resize", fit);
+$("#reqsWarn").hidden = typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype;
+
+/* ---------- knobs ---------- */
+
+// A knob: drag up or down, scroll, arrow keys, double-click for its rest value.
+function knob(el, o){
+  let drag = null;
+  el.addEventListener("pointerdown", e => { el.setPointerCapture(e.pointerId); drag = { y: e.clientY, v: o.get() }; el.focus(); e.preventDefault(); });
+  el.addEventListener("pointermove", e => { if (drag) o.set(drag.v + (drag.y - e.clientY) / o.px); });
+  const end = () => { drag = null; };
+  el.addEventListener("pointerup", end); el.addEventListener("pointercancel", end);
+  el.addEventListener("wheel", e => { e.preventDefault(); o.set(o.get() - Math.sign(e.deltaY) * o.wheel); }, { passive: false });
+  el.addEventListener("dblclick", () => o.set(o.rest));
+  el.addEventListener("keydown", e => {
+    const up = e.key === "ArrowUp" || e.key === "ArrowRight", down = e.key === "ArrowDown" || e.key === "ArrowLeft";
+    if (up || down){ o.set(o.get() + (up ? o.step : -o.step)); }
+    else if (e.key === "PageUp" || e.key === "PageDown"){ o.set(o.get() + (e.key === "PageUp" ? 5 : -5) * o.step); }
+    else if (e.key === "Home"){ o.set(o.min); } else if (e.key === "End"){ o.set(o.max); }
+    else return;
+    e.preventDefault(); e.stopPropagation();
+  });
+}
+const rotate = (el, deg) => { for (const g of el.querySelectorAll(".rot")) g.style.transform = `rotate(${deg}deg)`; };
+const capSvg = size => `<svg width="${size}" height="${size}" viewBox="0 0 100 100" aria-hidden="true">
+  <circle cx="50" cy="54" r="48" fill="rgba(0,0,0,.45)"/><circle cx="50" cy="50" r="48" fill="#1b1c1f"/>
+  <g class="rot" style="transform-origin:50px 50px"><circle cx="50" cy="50" r="44.5" fill="none" stroke="#45484e" stroke-width="5" stroke-dasharray="2 2.4"/></g>
+  <circle cx="50" cy="50" r="34" fill="#2e3034" stroke="#4d5056"/><circle cx="44" cy="42" r="22" fill="rgba(255,255,255,.05)"/>
+  <g class="rot" style="transform-origin:50px 50px"><line x1="50" y1="8" x2="50" y2="28" stroke="#eef0f3" stroke-width="4" stroke-linecap="round"/></g></svg>`;
+
+// A labelled knob with a ring of 13 lights. c: { label, title, min, max, step, rest, get, set, fmt, size }
+function makeKnob(parent, c){
+  const size = c.size || 48, ring = size / 2 + 10, well = size + 24, off = 12;
+  const w = document.createElement("div"); w.className = "kw";
+  w.innerHTML = `<div class="print w"${c.title ? ` title="${c.title}"` : ""}>${c.label}</div>
+    <div class="well" style="width:${well}px;height:${well}px"><div class="knob" role="slider" tabindex="0" aria-label="${c.aria || c.label}"
+      aria-valuemin="${c.min}" aria-valuemax="${c.max}" style="left:${off}px;top:${off}px;width:${size}px;height:${size}px">${capSvg(size)}</div></div>
+    <div class="val"></div>`;
+  const wellEl = w.querySelector(".well"), k = w.querySelector(".knob"), val = w.querySelector(".val");
+  for (let i = 0; i < 13; i++){
+    const r = (-135 + 270 * i / 12) * Math.PI / 180, d = document.createElement("i");
+    d.className = "dot"; d.style.cssText = `left:${well / 2 + ring * Math.sin(r)}px;top:${well / 2 - ring * Math.cos(r)}px`;
+    wellEl.append(d);
+  }
+  const show = () => {
+    const v = c.get(), f = (v - c.min) / (c.max - c.min);
+    rotate(k, -135 + 270 * f);
+    wellEl.querySelectorAll(".dot").forEach((d, i) => d.classList.toggle("on", f > 0 && i / 12 <= f + 1e-9));
+    val.textContent = c.fmt(v);
+    k.setAttribute("aria-valuenow", v); k.setAttribute("aria-valuetext", c.fmt(v));
+  };
+  knob(k, { get: c.get, set: v => { c.set(Math.max(c.min, Math.min(c.max, Math.round(v / c.step) * c.step))); show(); },
+            px: c.px || 150 / (c.max - c.min), wheel: c.wheel || c.step * 3, step: c.step, rest: c.rest, min: c.min, max: c.max });
+  parent.append(w); show();
+  return show;
+}
+
+/* ---------- the master level ---------- */
+
+makeKnob($("#master"), {
+  label: "Level", aria: "Output level", min: 0, max: 100, step: 1, rest: 50, size: 92, px: 1.5,
+  get: () => S.vol, set: v => { S.vol = v; save(); send(); },
+  fmt: v => v ? signed(Math.round(20 * Math.log10(gainOf(v)))) + " dB" : "off",
+});
+
+/* ---------- the pedals ---------- */
+
+const pct = v => v + "%";
+const PEDALS = [
+  { id: "tuner", name: "Tuner", sub: "mutes to tune", key: "1",
+    knobs: [{ k: "ref", label: "A =", aria: "Tuning reference, the A above middle C", min: 432, max: 446, step: 1, rest: 440, fmt: v => v + " Hz",
+              title: "The pitch of A4. 440 Hz is the standard." }],
+    note: "The footswitch silences the output while you tune. The display always shows the note." },
+  { id: "comp", name: "Comp", sub: "compressor", key: "2",
+    knobs: [
+      { k: "sustain", label: "Sustain", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "How much it evens out: the threshold goes down and the ratio up" },
+      { k: "attack", label: "Attack", min: 0, max: 100, step: 1, rest: 50, fmt: v => { const ms = 0.5 * Math.pow(100, v / 100); return (ms < 10 ? ms.toFixed(1) : Math.round(ms)) + " ms"; },
+        title: "How fast it grabs a note. Slower lets the pluck through" },
+      { k: "level", label: "Level", min: -12, max: 12, step: 1, rest: 0, fmt: v => signed(v) + " dB", title: "On top of the automatic make-up" },
+    ], note: "Evens out soft and hard notes, and lets long notes ring on. The display shows how much it takes off." },
+  { id: "env", name: "Envelope", sub: "auto-wah", key: "3",
+    knobs: [
+      { k: "sens", label: "Sens", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "How far a pluck opens the filter" },
+      { k: "reso", label: "Peak", min: 0, max: 100, step: 1, rest: 40, fmt: pct, title: "The filter's resonance: more is more quack" },
+      { k: "blend", label: "Blend", min: 0, max: 100, step: 1, rest: 70, fmt: pct, title: "Filtered against clean" },
+    ], note: "A filter that opens with every pluck and closes as the note fades: the funk quack. Harder plucks open it further." },
+  { id: "drive", name: "Drive", sub: "with clean blend", key: "4",
+    knobs: [
+      { k: "drive", label: "Drive", min: 0, max: 100, step: 1, rest: 40, fmt: pct, title: "How hard the dirty path is pushed" },
+      { k: "tone", label: "Tone", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "The dirty path's brightness" },
+      { k: "blend", label: "Blend", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "Dirty against clean. The clean path keeps the lows" },
+    ], note: "Grit above 120 Hz, mixed with your clean sound, so the low end stays round and tight." },
+];
+const isOn = id => id === "tuner" ? S.mute : S[id].on;
+function setOn(id, on){
+  if (id === "tuner") S.mute = on; else S[id].on = on;
+  save(); send(); showPedal(id); showChain();
+}
+function showPedal(id){
+  const el = $("#p-" + id), on = isOn(id);
+  el.classList.toggle("on", on);
+  el.querySelector(".foot").setAttribute("aria-pressed", on);
+}
+for (const pd of PEDALS){
+  const el = document.createElement("section");
+  el.className = "pedal " + pd.id; el.id = "p-" + pd.id;
+  el.setAttribute("aria-label", pd.name.replace(/<[^>]+>/g, ""));
+  el.innerHTML = `<div class="plate"><h2>${pd.name}</h2><span class="sub">${pd.sub}</span></div><div class="knobs"></div>
+    <div class="stomp"><i class="pled" aria-hidden="true"></i>
+      <button class="foot" aria-pressed="false" aria-label="${pd.id === "tuner" ? "Mute to tune" : "Switch " + pd.id + " on or off"}" title="Footswitch (${pd.key})"><span></span></button>
+      <span class="key">${pd.key}</span></div>`;
+  const kn = el.querySelector(".knobs");
+  for (const c of pd.knobs){
+    const obj = pd.id === "tuner" ? S : S[pd.id];
+    makeKnob(kn, { ...c, get: () => obj[c.k], set: v => { obj[c.k] = v; save(); send(); if (pd.id === "tuner") $("#refV").textContent = v; } });
+  }
+  if (pd.note){ const nt = document.createElement("div"); nt.className = "note"; nt.textContent = pd.note; kn.after(nt); }
+  el.querySelector(".foot").addEventListener("click", () => setOn(pd.id, !isOn(pd.id)));
+  $("#board").append(el);
+}
+PEDALS.forEach(pd => showPedal(pd.id));
+$("#refV").textContent = S.ref;
+
+// the bottom line of the display: what each pedal is doing
+function showChain(live){
+  const set = (id, on, text) => { $("#c" + id).classList.toggle("off", !on); $("#v" + id).textContent = on ? text : "off"; };
+  set("Comp", S.comp.on, live && run ? (live.gr >= 0.5 ? "−" + live.gr.toFixed(0) + " dB" : "0 dB") : "on");
+  set("Env", S.env.on, live && run ? Math.round(live.fc) + " Hz" : "on");
+  set("Drive", S.drive.on, "on");
+  const st = $("#lcdStatus");
+  st.textContent = S.mute ? "MUTED · TUNING" : run ? "● LISTENING" : "STANDBY";
+  st.classList.toggle("mute", S.mute);
+}
+
+document.addEventListener("keydown", e => {
+  if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
+  const pd = PEDALS.find(p => p.key === e.key);
+  if (pd){ setOn(pd.id, !isOn(pd.id)); e.preventDefault(); }
+  else if (e.key === " "){
+    e.preventDefault();
+    if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // or a focused button would get it too
+    $("#go").click();
+  }
+});
+
+/* ---------- the tuner display ---------- */
+
+for (let i = -10; i <= 10; i++){ const s = document.createElement("i"); if (!i) s.className = "mid"; $("#tuneBar").append(s); }
+function showTune(t){
+  const c = t ? t.cents : null, bar = $("#tuneBar").children, ok = c !== null && Math.abs(c) < 3;
+  const at = c === null ? null : ok ? 0 : Math.max(-10, Math.min(10, Math.round(c / 5) || Math.sign(c)));
+  for (let i = 0; i < bar.length; i++) bar[i].classList.toggle("on", at !== null && i - 10 === at);
+  $("#tune").classList.toggle("ok", ok);
+  $("#cents").textContent = c === null ? "–" : ok ? "IN TUNE" : (c > 0 ? "+" : "−") + Math.abs(Math.round(c)) + " ¢";
+  $("#tuneBar").setAttribute("aria-valuenow", c === null ? 0 : Math.round(c));
+  if (t){
+    $("#note").innerHTML = `${NAMES[((t.midi % 12) + 12) % 12]}<sub>${Math.floor(t.midi / 12) - 1}</sub>`;
+    $("#hz").textContent = t.hz.toFixed(1) + " Hz";
+    $("#glass").classList.remove("idle");
+  } else {
+    $("#glass").classList.add("idle");
+    if (!run){ $("#note").textContent = "–"; $("#hz").textContent = "–"; }
+  }
+}
+
+/* ---------- meters ---------- */
+
+const SEGS = 20, FLOOR = -48;
+for (const m of ["#mIn", "#mOut"]){
+  for (let i = 0; i < SEGS; i++){
+    const s = document.createElement("i");
+    if (i >= SEGS - 2) s.className = "r"; else if (i >= SEGS - 6) s.className = "a";
+    $(m).append(s);
+  }
+}
+const meterState = { in: { hold: 0, clip: 0 }, out: { hold: 0, clip: 0 } };
+// a peak (0…1) as lit segments, with a slowly falling peak light; over: a clip for the light
+function meter(id, clipId, st, peak, over){
+  const db = x => x > 0 ? 20 * Math.log10(x) : -99;
+  st.hold = Math.max(peak, st.hold * 0.96);
+  const lit = Math.round((db(peak) - FLOOR) / -FLOOR * SEGS), hold = Math.round((db(st.hold) - FLOOR) / -FLOOR * SEGS) - 1;
+  const el = $(id);
+  el.childNodes.forEach((s, i) => s.classList.toggle("on", i < lit || (i === hold && hold > 0)));
+  el.setAttribute("aria-valuenow", Math.max(FLOOR, Math.round(db(peak))));
+  if (over) st.clip = Date.now();
+  $(clipId).classList.toggle("on", Date.now() - st.clip < 1500);
+}
+function metersOff(){
+  for (const k of ["in", "out"]) meterState[k] = { hold: 0, clip: 0 };
+  meter("#mIn", "#clipIn", meterState.in, 0, false); meter("#mOut", "#clipOut", meterState.out, 0, false);
+}
+
+/* ---------- start and stop ---------- */
+
+const msg = (t, warn) => { $("#msg").textContent = t; $("#msg").classList.toggle("warn", !!warn); };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const IFACE = /evo|audient|focusrite|scarlett|motu|presonus|steinberg|universal audio|apollo|volt|ssl|zoom|behringer|roland|boss|line 6|helix/i;
+const BUILT_IN = /built-in|macbook|imac|internal|ingebouwd|interne/i;
+const BLUETOOTH = /airpods|bluetooth|buds|beats|bose|jabra|wh-1000|wf-1000|powerbeats|sennheiser momentum/i;
+
+const CAN_SINK = typeof AudioContext !== "undefined" && "setSinkId" in AudioContext.prototype;
+if (!CAN_SINK){
+  $("#outDev").disabled = true;
+  $("#outDev").innerHTML = `<option value="">The Mac's sound output</option>`;
+  $("#outDev").title = "This browser cannot send sound to a chosen output. Use Chrome or Edge, or make the audio interface the computer's sound output (System Settings › Sound).";
+}
+
+// Both lists, from what the browser tells. Names only come once it may listen.
+function fillDevices(all){
+  const ins = all.filter(d => d.kind === "audioinput"), outs = all.filter(d => d.kind === "audiooutput");
+  if (!ins.some(d => d.label)) return false;
+  const inWas = $("#inDev").value || (run && run.stream.getAudioTracks()[0].getSettings().deviceId) || localStorage.getItem(K.input) || "";
+  $("#inDev").innerHTML = ins.map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Input " + (i + 1))}</option>`).join("");
+  if (ins.some(d => d.deviceId === inWas)) $("#inDev").value = inWas;
+  else {
+    const iface = ins.find(d => IFACE.test(d.label) && d.deviceId !== "default");
+    if (iface) $("#inDev").value = iface.deviceId;
+  }
+  if (CAN_SINK){
+    const outWas = $("#outDev").value || localStorage.getItem(K.out) || "";
+    $("#outDev").innerHTML = `<option value="">This computer's output</option>` +
+      outs.filter(d => d.deviceId !== "default").map((d, i) => `<option value="${esc(d.deviceId)}">${esc(d.label || "Output " + (i + 1))}</option>`).join("");
+    $("#outDev").value = outs.some(d => d.deviceId === outWas) ? outWas : "";
+  }
+  btCheck(outs);
+  return true;
+}
+async function refreshDevices(){
+  try { fillDevices(await navigator.mediaDevices.enumerateDevices()); } catch(e){}
+}
+if (navigator.mediaDevices && navigator.mediaDevices.enumerateDevices){
+  refreshDevices();
+  navigator.mediaDevices.addEventListener("devicechange", refreshDevices);
+}
+
+function running(on){
+  $("#go").setAttribute("aria-pressed", on); $("#goTxt").textContent = on ? "ON" : "START";
+  $("#inLed").classList.toggle("on", on); $("#outLed").classList.toggle("on", on);
+  showChain();
+}
+
+function stop(){
+  if (!run) return;
+  clearInterval(run.timer);
+  for (const t of run.stream.getTracks()) t.stop();
+  run.ctx.close();
+  run = null;
+  running(false); metersOff();
+  $("#delay").textContent = "–"; $("#delay").title = "";
+  showTune(null);
+  msg("Stopped. Press Start, or Space.");
+}
+
+async function start(){
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !window.AudioWorkletNode){
+    msg("This browser cannot listen to an audio input here. Chrome or Edge can; Safari only from a web address, not from a downloaded file.", true);
+    return;
+  }
+  // the audio first, while the click still counts as one
+  const ctx = new AudioContext({ latencyHint: "interactive" });
+  const outId = localStorage.getItem(K.out) || "";
+  try {
+    // a data: address, as a blob: one will not load from a page opened as a file
+    await ctx.audioWorklet.addModule("data:application/javascript;charset=utf-8," + encodeURIComponent($("#fxSrc").textContent));
+  } catch (err){ ctx.close(); msg("Could not start the pedals: " + (err && err.message || err), true); return; }
+
+  let want = $("#inDev").value || localStorage.getItem(K.input) || "";
+  let stream;
+  for (;;){
+    const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: { ideal: 2 } };
+    if (want) audio.deviceId = { exact: want };
+    msg("Asking the browser for the audio input…");
+    try { stream = await navigator.mediaDevices.getUserMedia({ audio }); }
+    catch (err){
+      if (want && err && err.name === "OverconstrainedError"){ localStorage.removeItem(K.input); want = ""; continue; }
+      ctx.close();
+      msg(err && err.name === "NotAllowedError"
+        ? "The browser was not allowed to listen. Allow the microphone for this page (the icon in the address bar), then Start again."
+        : "Could not open the audio input: " + (err && err.message || err), true);
+      return;
+    }
+    // now the names are there: go for an audio interface the first time
+    const devs = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audioinput");
+    const cur = stream.getAudioTracks()[0].getSettings().deviceId || "";
+    if (!want){
+      const iface = devs.find(d => IFACE.test(d.label) && d.deviceId !== "default");
+      if (iface && iface.deviceId !== cur){ for (const t of stream.getTracks()) t.stop(); want = iface.deviceId; continue; }
+    }
+    break;
+  }
+  const all = await navigator.mediaDevices.enumerateDevices();
+  const ins = all.filter(d => d.kind === "audioinput"), outs = all.filter(d => d.kind === "audiooutput");
+  const track = stream.getAudioTracks()[0], set = track.getSettings();
+  const cur = set.deviceId || "";
+  $("#inDev").value = "";
+  fillDevices(all);
+  $("#inDev").value = cur;
+  if (want) localStorage.setItem(K.input, cur);
+  const inLabel = (ins.find(d => d.deviceId === cur) || ins.find(d => d.deviceId === "default") || {}).label || "";
+  if (BUILT_IN.test(inLabel)){
+    for (const t of stream.getTracks()) t.stop(); ctx.close();
+    msg("That is the computer's own microphone: played out of its own speakers it howls. Pick the audio interface at IN, then Start.", true);
+    return;
+  }
+
+  if (CAN_SINK && outId && outs.some(d => d.deviceId === outId)){
+    $("#outDev").value = outId;
+    try { await ctx.setSinkId(outId); } catch(e){ $("#outDev").value = ""; }
+  } else $("#outDev").value = "";
+  btCheck(outs);
+
+  if (ctx.state !== "running") try { await ctx.resume(); } catch(e){}
+  const src = ctx.createMediaStreamSource(stream);
+  const node = new AudioWorkletNode(ctx, "thumpbox-pedals", {
+    numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
+    channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete",
+    processorOptions: { gain: gainOf(S.vol), mute: S.mute, comp: S.comp, env: S.env, drive: S.drive },
+  });
+  src.connect(node);
+  node.connect(ctx.destination, 0);
+  // the tuner listens to the input as played, before the pedals
+  const lp = ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1000; lp.Q.value = 0.7;
+  const an = ctx.createAnalyser(); an.fftSize = 4096;
+  node.connect(lp, 1); lp.connect(an);
+
+  run = { ctx, stream, node, an, buf: new Float32Array(an.fftSize), timer: 0, peak: 0, outPeak: 0, over: false, gr: 0, fc: 0,
+          chain: (ctx.baseLatency || 0) + (ctx.outputLatency || 0) + (set.latency || 0), hist: [], quiet: 0 };
+  node.port.onmessage = e => {
+    if (!run) return;
+    const d = e.data;
+    run.peak = Math.max(run.peak, d.peak); run.outPeak = Math.max(run.outPeak, d.outPeak || 0); run.over = run.over || !!d.over;
+    run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc;
+  };
+  run.timer = setInterval(tick, 50);
+  track.addEventListener("ended", () => { if (run && run.stream === stream){ stop(); msg("The input went away. Pick it again and Start.", true); } });
+  running(true);
+  msg("Listening to " + (inLabel || "the input") + (set.channelCount > 1 ? ", whichever input is played" : "") + ".");
+}
+
+function btCheck(outs){
+  const id = $("#outDev").value;
+  const o = id ? outs.find(d => d.deviceId === id) : outs.find(d => d.deviceId === "default");
+  $("#btWarn").hidden = !(o && BLUETOOTH.test(o.label));
+}
+
+$("#go").addEventListener("click", () => { if (run) stop(); else start(); });
+$("#inDev").addEventListener("change", () => {
+  localStorage.setItem(K.input, $("#inDev").value);
+  if (run){ stop(); start(); }
+});
+$("#outDev").addEventListener("change", async () => {
+  const id = $("#outDev").value;
+  localStorage.setItem(K.out, id);
+  if (run){
+    try { await run.ctx.setSinkId(id); } catch(e){ msg("Could not switch to that output.", true); }
+    run.chain = (run.ctx.baseLatency || 0) + (run.ctx.outputLatency || 0) + (run.stream.getAudioTracks()[0].getSettings().latency || 0);
+  }
+  btCheck((await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === "audiooutput"));
+});
+
+/* ---------- while playing ---------- */
+
+// The fundamental of a buffer (YIN), as in Tunewarp and the editor's tuner.
+function detectPitch(buf, sr){
+  const D = Math.max(1, Math.floor(sr / 11000));
+  const n = Math.floor(buf.length / D);
+  const x = new Float32Array(n);
+  for (let i = 0; i < n; i++){ let a = 0; for (let k = 0; k < D; k++) a += buf[i * D + k]; x[i] = a / D; }
+  const fs = sr / D;
+  const tauMin = Math.max(2, Math.floor(fs / 1100));
+  const tauMax = Math.min(Math.floor(fs / 27), Math.floor(n / 2));
+  const W = n - tauMax;
+  if (W < tauMax) return null;
+  const c = new Float32Array(tauMax + 1);
+  c[0] = 1;
+  let acc = 0;
+  for (let tau = 1; tau <= tauMax; tau++){
+    let sum = 0;
+    for (let j = 0; j < W; j++){ const v = x[j] - x[j + tau]; sum += v * v; }
+    acc += sum; c[tau] = acc > 0 ? sum * tau / acc : 1;
+  }
+  let tau = -1;
+  for (let t = tauMin; t <= tauMax; t++) if (c[t] < 0.15){ while (t + 1 <= tauMax && c[t + 1] < c[t]) t++; tau = t; break; }
+  if (tau < 0) return null;
+  let shift = 0;
+  if (tau > 1 && tau < tauMax){ const a = c[tau - 1], b = c[tau], e = c[tau + 1], den = a + e - 2 * b; if (den > 0) shift = 0.5 * (a - e) / den; }
+  return { hz: fs / (tau + shift), clarity: 1 - c[tau] };
+}
+
+function tick(){
+  const st = run;
+  if (!st) return;
+  meter("#mIn", "#clipIn", meterState.in, st.peak, st.peak >= 0.99);
+  meter("#mOut", "#clipOut", meterState.out, st.outPeak, st.over);
+  showChain({ gr: st.gr, fc: st.fc });
+  st.peak = 0; st.outPeak = 0; st.over = false; st.gr = 0;
+  const ms = Math.round(st.chain * 1000);
+  $("#delay").textContent = ms + " ms";
+  $("#delay").title = "The audio interface and the browser, in and out. The pedals add none.";
+
+  st.an.getFloatTimeDomainData(st.buf);
+  let s = 0; for (const v of st.buf) s += v * v;
+  const p = Math.sqrt(s / st.buf.length) > 0.002 ? detectPitch(st.buf, st.ctx.sampleRate) : null;
+  if (p && p.clarity > 0.85 && p.hz > 26 && p.hz < 1100){
+    const m = 69 + 12 * Math.log2(p.hz / S.ref), midi = Math.round(m);
+    st.hist.push(midi); if (st.hist.length > 3) st.hist.shift();
+    // the cents of the last few readings of this note, the middle one shown: steady while the string rings
+    if (st.centsOf !== midi){ st.centsOf = midi; st.cents = []; st.hzs = []; }
+    st.cents.push((m - midi) * 100); if (st.cents.length > 5) st.cents.shift();
+    st.hzs.push(p.hz); if (st.hzs.length > 5) st.hzs.shift();
+    if (st.hist.every(n => n === midi)){
+      const mid = a => [...a].sort((x, y) => x - y)[a.length >> 1];
+      showTune({ midi, cents: mid(st.cents), hz: mid(st.hzs) });
+    }
+    st.quiet = 0;
+  } else if (++st.quiet > 24) showTune(null);
+}
+
+showChain();
+metersOff();
+showTune(null);
+fit();
+if (document.fonts) document.fonts.ready.then(fit);
+</script>
+</body>
+</html>
