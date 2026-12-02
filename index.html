@@ -251,7 +251,7 @@
   <p class="reqs"><b id="reqsWarn" hidden>This browser cannot choose an output, and Thumpbox is untested here.</b>
     Needs Chrome or Edge on a computer, an audio interface with an instrument input (such as the Audient EVO 4) and wired
     headphones. Tested only on a Mac with Chrome and an EVO 4.</p>
-  <p>Keys: <kbd>1</kbd>–<kbd>5</kbd> the footswitches, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
+  <p>Keys: <kbd>1</kbd>–<kbd>5</kbd> the footswitches, <kbd>R</kbd> save the last 6 seconds played as a WAV file, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
   <p>The pedals add no delay of their own; what the display shows is the audio interface and the browser. Nothing is recorded or sent anywhere.</p>
 </div>
 
@@ -290,6 +290,7 @@ class Pedals extends AudioWorkletProcessor {
     this.m = { jtype: 0, comp: 0, env: 0, drive: 0, out: 1 }; this.mK = onePole(0.01, sr);
     this.gS = 1; this.dGS = 1; this.gK = onePole(0.03, sr);
     this.peak = 0; this.opk = 0; this.over = false; this.tell = 0;
+    this.rec = new Float32Array(6 * sr); this.recW = 0;   // the last 6 s as played, for R (save a recording)
     this.set((opts && opts.processorOptions) || {});
     this.port.onmessage = e => this.set(e.data);
   }
@@ -298,6 +299,11 @@ class Pedals extends AudioWorkletProcessor {
     const p = this.p;
     for (const k of ["gain", "mute", "chan"]) if (m[k] !== undefined) p[k] = m[k];
     if (m.jfir){ this.jFirs = m.jfir.firs; this.jE = m.jfir.elec; }
+    if (m.grab){
+      const R = this.rec, w = this.recW, out = new Float32Array(R.length);
+      out.set(R.subarray(w)); out.set(R.subarray(0, w), R.length - w);
+      this.port.postMessage({ grab: out, sr: sampleRate }, [out.buffer]);
+    }
     // the note the tuner hears picks the string: the one it is lowest on, frets 0–4 (as played in first position)
     if (m.f0 > 0){
       let s = 0; for (let k = 1; k < 4; k++) if (m.f0 >= JT_OPENS[k] * 0.98) s = k;
@@ -355,6 +361,7 @@ class Pedals extends AudioWorkletProcessor {
       const raw = src ? src[i] : 0;
       const a = Math.abs(raw); if (a > this.peak) this.peak = a;
       if (mon) mon[i] = raw;
+      this.rec[this.recW] = raw; if (++this.recW === this.rec.length) this.recW = 0;
       let x = raw;
 
       m.jtype += (tJ - m.jtype) * mK; m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
@@ -713,12 +720,27 @@ document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
   const pd = PEDALS.find(p => p.key === e.key);
   if (pd){ setOn(pd.id, !isOn(pd.id)); e.preventDefault(); }
+  else if (e.key.toLowerCase() === "r"){ if (run) run.node.port.postMessage({ grab: true }); else msg("Press Start first: R saves the last 6 seconds you played.", true); e.preventDefault(); }
   else if (e.key === " "){
     e.preventDefault();
     if (document.activeElement && document.activeElement.blur) document.activeElement.blur();   // or a focused button would get it too
     $("#go").click();
   }
 });
+
+// R: the last 6 seconds of the input as played, saved as a WAV file (16-bit, mono), to show what the pedals heard
+function saveWav(x, sr){
+  const b = new DataView(new ArrayBuffer(44 + 2 * x.length)), str = (o, t) => { for (let i = 0; i < t.length; i++) b.setUint8(o + i, t.charCodeAt(i)); };
+  str(0, "RIFF"); b.setUint32(4, 36 + 2 * x.length, true); str(8, "WAVEfmt "); b.setUint32(16, 16, true); b.setUint16(20, 1, true);
+  b.setUint16(22, 1, true); b.setUint32(24, sr, true); b.setUint32(28, 2 * sr, true); b.setUint16(32, 2, true); b.setUint16(34, 16, true);
+  str(36, "data"); b.setUint32(40, 2 * x.length, true);
+  for (let i = 0; i < x.length; i++) b.setInt16(44 + 2 * i, Math.round(32767 * Math.max(-1, Math.min(1, x[i]))), true);
+  const t = new Date(), z = n => String(n).padStart(2, "0");
+  const name = `thumpbox-${t.getFullYear()}${z(t.getMonth() + 1)}${z(t.getDate())}-${z(t.getHours())}${z(t.getMinutes())}${z(t.getSeconds())}.wav`;
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([b], { type: "audio/wav" })); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  msg(`Saved the last 6 seconds as ${name} (in Downloads).`);
+}
 
 /* ---------- the tuner display ---------- */
 
@@ -906,6 +928,7 @@ async function start(){
   node.port.onmessage = e => {
     if (!run) return;
     const d = e.data;
+    if (d.grab){ saveWav(d.grab, d.sr); return; }
     run.peak = Math.max(run.peak, d.peak); run.outPeak = Math.max(run.outPeak, d.outPeak || 0); run.over = run.over || !!d.over;
     run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc; run.jStr = d.jStr;
   };

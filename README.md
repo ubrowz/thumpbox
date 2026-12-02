@@ -93,6 +93,10 @@ per harmonic to ±3 dB, and it was hard to hear.
 
 With two input channels it follows the one being played, as Tunewarp does. Settings are kept in `localStorage`.
 
+**R** saves the last 6 seconds of the bass as played (before the pedals) as a WAV file in Downloads, for instance to
+show what a pedal did with a passage. The piano pedal experiment is on the `piano-experiment` branch: it isn't reliable
+enough yet to play with.
+
 ## How it runs
 
 One AudioWorklet (the `#fxSrc` script, loaded as a `data:` URL) runs all pedals per sample on the audio thread. The

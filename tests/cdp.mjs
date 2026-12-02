@@ -15,7 +15,7 @@ ws.onmessage = m => { const d=JSON.parse(m.data); if (d.id&&pend.has(d.id)){ pen
 const send=(method,params={})=>new Promise(r=>{ const i=++id; pend.set(i,r); ws.send(JSON.stringify({id:i,method,params})); });
 await send("Page.enable");
 if (w) await send("Emulation.setDeviceMetricsOverride",{width:+w,height:+h,deviceScaleFactor:1,mobile:+w<500});
-await send("Page.navigate",{url:"file://"+file}); await sleep(1500);
+await send("Page.navigate",{url:/^https?:/.test(file)?file:"file://"+file}); await sleep(1500);
 const r = await send("Runtime.evaluate",{expression:expr,awaitPromise:true,returnByValue:true});
 if (r.result.exceptionDetails) console.log("EXC", r.result.exceptionDetails.exception?.description);
 else console.log(r.result.result.value);
