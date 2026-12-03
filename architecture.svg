@@ -1,0 +1,184 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 640" width="960" height="640" font-family="-apple-system, 'Segoe UI', Helvetica, Arial, sans-serif">
+  <!-- How Thumpbox fits together: the sound (top) and the settings per song (bottom).
+       Palette as the family: tile #14171D, white #F2F3F5, gold #F5C542; Thumpline cream #F2EDE4 (the bass as played)
+       and orange #E0885A (the bass through the pedals); gold for settings. Same style as Tunewarp's setup.svg. -->
+  <defs>
+    <marker id="arrC" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#F2EDE4"/>
+    </marker>
+    <marker id="arrO" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#E0885A"/>
+    </marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#F5C542"/>
+    </marker>
+    <marker id="arrW" viewBox="0 0 10 10" refX="9" refY="5" markerUnits="userSpaceOnUse" markerWidth="12" markerHeight="12" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#F2F3F5"/>
+    </marker>
+    <!-- the Thumpbox mark, 32 × 32 -->
+    <g id="mark">
+      <rect width="32" height="32" rx="7" fill="#14171D"/>
+      <rect x="8.5" y="4.5" width="15" height="16.5" rx="2.6" fill="none" stroke="#F2EDE4" stroke-width="2"/>
+      <circle cx="12.6" cy="9.2" r="1.9" fill="#E0885A"/>
+      <circle cx="19.4" cy="9.2" r="1.9" fill="#E0885A"/>
+      <circle cx="16" cy="16" r="2.6" fill="#F2EDE4"/>
+      <rect x="6" y="23.6" width="20" height="3.4" rx="1.7" fill="#F5C542"/>
+    </g>
+    <!-- the Threeline mark, 32 × 32 -->
+    <g id="mark3">
+      <rect width="32" height="32" rx="7" fill="#14171D"/>
+      <rect x="6" y="6.5" width="20" height="3.4" rx="1.7" fill="#F2F3F5"/>
+      <rect x="6" y="14.3" width="20" height="3.4" rx="1.7" fill="#F5C542"/>
+      <rect x="6" y="22.1" width="20" height="3.4" rx="1.7" fill="#F2F3F5"/>
+    </g>
+  </defs>
+
+  <rect width="960" height="640" rx="18" fill="#14171D"/>
+
+  <!-- title -->
+  <use href="#mark" transform="translate(318 14) scale(1.15)"/>
+  <text x="364" y="40" font-size="22" font-weight="700" fill="#F2F3F5">Thumpbox: how it fits together</text>
+  <rect x="364" y="50" width="60" height="4" rx="2" fill="#F5C542"/>
+
+  <!-- ================= the sound ================= -->
+  <text x="30" y="88" font-size="12" font-weight="700" letter-spacing="2" fill="#5C6676">THE SOUND</text>
+
+  <!-- bass -->
+  <g>
+    <rect x="30" y="104" width="110" height="74" rx="12" fill="#1C2330" stroke="#2C3442" stroke-width="2"/>
+    <ellipse cx="60" cy="146" rx="17" ry="13" fill="#E0885A"/>
+    <rect x="74" y="142" width="44" height="7" rx="2" fill="#F2EDE4"/>
+    <rect x="116" y="139" width="12" height="13" rx="2" fill="#F2EDE4"/>
+    <text x="85" y="124" text-anchor="middle" font-size="14" font-weight="700" fill="#F2F3F5">Bass</text>
+  </g>
+
+  <!-- EVO 4 -->
+  <g>
+    <rect x="170" y="96" width="122" height="196" rx="12" fill="#0E1015" stroke="#2C3442" stroke-width="2"/>
+    <text x="231" y="120" text-anchor="middle" font-size="14" font-weight="700" fill="#F2F3F5">Audient EVO 4</text>
+    <circle cx="231" cy="160" r="20" fill="#1C2330" stroke="#3A4456" stroke-width="2"/>
+    <circle cx="231" cy="160" r="14" fill="#D9DCE1"/>
+    <line x1="231" y1="160" x2="231" y2="148" stroke="#F5C542" stroke-width="3" stroke-linecap="round"/>
+    <text x="231" y="200" text-anchor="middle" font-size="11" fill="#A3ABB8">input 1 · monitor mix</text>
+    <text x="231" y="214" text-anchor="middle" font-size="11" fill="#A3ABB8">fully to playback</text>
+    <text x="231" y="266" text-anchor="middle" font-size="11" fill="#A3ABB8">phones · line out</text>
+  </g>
+
+  <!-- Thumpbox's audio thread -->
+  <g>
+    <rect x="330" y="96" width="600" height="196" rx="12" fill="#1C2330" stroke="#2C3442" stroke-width="2"/>
+    <use href="#mark" transform="translate(344 106) scale(0.7)"/>
+    <text x="374" y="123" font-size="14" font-weight="700" fill="#F2F3F5">Thumpbox in Chrome</text>
+    <text x="530" y="123" font-size="12" fill="#A3ABB8">one AudioWorklet, every pedal per sample</text>
+
+    <!-- the chain: J-Type keeps the note as played (cream); from Shift on, the processed sound (orange) -->
+    <g font-size="12" font-weight="700" text-anchor="middle">
+      <rect x="346" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#F2EDE4" stroke-width="1.5"/>
+      <text x="382" y="164" fill="#F2EDE4">J-Type</text><text x="382" y="179" font-size="10" font-weight="400" fill="#A3ABB8">pickups</text>
+      <rect x="428" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="464" y="164" fill="#E0885A">Shift</text><text x="464" y="179" font-size="10" font-weight="400" fill="#A3ABB8">±12 semis</text>
+      <rect x="510" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="546" y="164" fill="#E0885A">Comp</text><text x="546" y="179" font-size="10" font-weight="400" fill="#A3ABB8">sustain</text>
+      <rect x="592" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="628" y="164" fill="#E0885A">Envelope</text><text x="628" y="179" font-size="10" font-weight="400" fill="#A3ABB8">auto-wah</text>
+      <rect x="674" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="710" y="164" fill="#E0885A">Drive</text><text x="710" y="179" font-size="10" font-weight="400" fill="#A3ABB8">clean blend</text>
+      <rect x="756" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="792" y="164" fill="#E0885A">Keys</text><text x="792" y="179" font-size="10" font-weight="400" fill="#A3ABB8">e-piano</text>
+      <rect x="838" y="146" width="76" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="876" y="164" fill="#E0885A">Level</text><text x="876" y="179" font-size="10" font-weight="400" fill="#A3ABB8">soft limit</text>
+    </g>
+    <g stroke-width="2.5" fill="none">
+      <path d="M418,166 L426,166" stroke="#E0885A"/>
+      <path d="M500,166 L508,166" stroke="#E0885A"/>
+      <path d="M582,166 L590,166" stroke="#E0885A"/>
+      <path d="M664,166 L672,166" stroke="#E0885A"/>
+      <path d="M746,166 L754,166" stroke="#E0885A"/>
+      <path d="M828,166 L836,166" stroke="#E0885A"/>
+    </g>
+
+    <!-- the tuner listens before the pedals -->
+    <rect x="346" y="214" width="150" height="34" rx="8" fill="#0E1015" stroke="#F2EDE4" stroke-width="1.5" stroke-dasharray="4 3"/>
+    <text x="421" y="230" text-anchor="middle" font-size="12" font-weight="700" fill="#F2EDE4">Tuner · display</text>
+    <text x="421" y="243" text-anchor="middle" font-size="10" fill="#A3ABB8">the note as played</text>
+    <text x="512" y="236" font-size="11" fill="#A3ABB8">and its string → J-Type</text>
+  </g>
+
+  <!-- cables: in (as played) to the chain and the tuner; back (through the pedals) to the EVO 4 -->
+  <path d="M140,141 L168,141" fill="none" stroke="#F2EDE4" stroke-width="3.5" marker-end="url(#arrC)"/>
+  <path d="M292,141 L336,141 L336,166 L344,166" fill="none" stroke="#F2EDE4" stroke-width="3.5" marker-end="url(#arrC)"/>
+  <path d="M336,166 L336,231 L344,231" fill="none" stroke="#F2EDE4" stroke-width="2" stroke-dasharray="4 3" marker-end="url(#arrC)"/>
+  <path d="M876,186 L876,270 L294,270" fill="none" stroke="#E0885A" stroke-width="3.5" marker-end="url(#arrO)"/>
+  <text x="600" y="264" text-anchor="middle" font-size="11" fill="#E0885A">over USB, back to the interface</text>
+  <text x="314" y="134" text-anchor="middle" font-size="10" fill="#A3ABB8">USB</text>
+
+  <!-- out of the EVO 4 -->
+  <path d="M231,292 L231,318" fill="none" stroke="#E0885A" stroke-width="3.5" marker-end="url(#arrO)"/>
+  <text x="246" y="312" font-size="12" font-weight="600" fill="#F2F3F5">wired headphones, or line out → amp</text>
+
+  <!-- ================= the settings ================= -->
+  <line x1="30" y1="344" x2="930" y2="344" stroke="#2C3442" stroke-width="1.5"/>
+  <text x="30" y="372" font-size="12" font-weight="700" letter-spacing="2" fill="#5C6676">SETTINGS PER SONG</text>
+
+  <!-- Threeline -->
+  <g>
+    <rect x="30" y="388" width="300" height="160" rx="12" fill="#1C2330" stroke="#2C3442" stroke-width="2"/>
+    <use href="#mark3" transform="translate(44 398) scale(0.7)"/>
+    <text x="74" y="415" font-size="14" font-weight="700" fill="#F2F3F5">Threeline · the playlist</text>
+    <rect x="44" y="430" width="272" height="32" rx="6" fill="#26304A"/>
+    <text x="54" y="450" font-size="12" fill="#A3ABB8">1</text>
+    <text x="70" y="445" font-size="12" font-weight="700" fill="#F2F3F5">Mrs Robinson</text>
+    <text x="70" y="457" font-size="10" font-weight="700" fill="#F5C542">Thumpbox <tspan font-weight="400" fill="#A3ABB8">· mrs-robinson.json</tspan></text>
+    <rect x="44" y="466" width="272" height="32" rx="6" fill="#0E1015"/>
+    <text x="54" y="486" font-size="12" fill="#A3ABB8">2</text>
+    <text x="70" y="481" font-size="12" font-weight="700" fill="#F2F3F5">Travellin Light</text>
+    <text x="70" y="493" font-size="10" fill="#A3ABB8">travellin-light.json</text>
+    <text x="44" y="522" font-size="11" fill="#A3ABB8">each entry keeps its own board;</text>
+    <text x="44" y="537" font-size="11" fill="#A3ABB8">Save list… writes them into .playlist.json</text>
+  </g>
+
+  <!-- the channel -->
+  <g>
+    <rect x="368" y="396" width="244" height="144" rx="12" fill="none" stroke="#3A4456" stroke-width="1.5" stroke-dasharray="6 5"/>
+    <text x="490" y="418" text-anchor="middle" font-size="12" font-weight="700" fill="#F2F3F5">BroadcastChannel “ubrowz-gig”</text>
+    <text x="490" y="434" text-anchor="middle" font-size="10" fill="#A3ABB8">same browser, same site (ubrowz.github.io), offline</text>
+    <!-- song and its board, to Thumpbox -->
+    <path d="M332,462 L646,462" fill="none" stroke="#F5C542" stroke-width="3" marker-end="url(#arrG)"/>
+    <text x="490" y="454" text-anchor="middle" font-size="11" font-weight="600" fill="#F5C542">opening a song: its name + its board</text>
+    <!-- the board back, to Threeline -->
+    <path d="M646,500 L334,500" fill="none" stroke="#F2F3F5" stroke-width="3" marker-end="url(#arrW)"/>
+    <text x="490" y="492" text-anchor="middle" font-size="11" font-weight="600" fill="#F2F3F5">Store for “song”: the board</text>
+    <text x="490" y="524" text-anchor="middle" font-size="10" fill="#A3ABB8">Thumpbox opened later asks which song is open</text>
+  </g>
+
+  <!-- Thumpbox's page -->
+  <g>
+    <rect x="650" y="388" width="280" height="160" rx="12" fill="#1C2330" stroke="#2C3442" stroke-width="2"/>
+    <use href="#mark" transform="translate(664 398) scale(0.7)"/>
+    <text x="694" y="415" font-size="14" font-weight="700" fill="#F2F3F5">Thumpbox · the board</text>
+    <text x="664" y="440" font-size="11" fill="#A3ABB8">every pedal (on/off, knobs, switches) + level;</text>
+    <text x="664" y="455" font-size="11" fill="#A3ABB8">not devices, the tuner's A or mute</text>
+    <g font-size="11" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" fill="#F2EDE4">
+      <rect x="664" y="470" width="56" height="24" rx="5" fill="#0E1015" stroke="#3A4456"/><text x="692" y="486" text-anchor="middle">Open…</text>
+      <rect x="726" y="470" width="56" height="24" rx="5" fill="#0E1015" stroke="#3A4456"/><text x="754" y="486" text-anchor="middle">Save…</text>
+      <rect x="788" y="470" width="128" height="24" rx="5" fill="#0E1015" stroke="#F5C542"/><text x="852" y="486" text-anchor="middle" fill="#F5C542">Store for “song”</text>
+    </g>
+    <text x="664" y="522" font-size="11" fill="#A3ABB8">Open… / Save…: the board as a .json file</text>
+    <text x="664" y="537" font-size="11" fill="#A3ABB8">also kept in the browser between visits</text>
+  </g>
+
+  <!-- the board drives the audio thread -->
+  <path d="M790,386 L790,296" fill="none" stroke="#F5C542" stroke-width="2.5" stroke-dasharray="5 4" marker-end="url(#arrG)"/>
+  <text x="800" y="336" font-size="11" fill="#F5C542">settings to the pedals</text>
+
+  <!-- legend -->
+  <g font-size="12">
+    <line x1="30" y1="584" x2="62" y2="584" stroke="#F2EDE4" stroke-width="4" stroke-linecap="round"/>
+    <text x="72" y="588" fill="#F2EDE4">the bass as played</text>
+    <line x1="230" y1="584" x2="262" y2="584" stroke="#E0885A" stroke-width="4" stroke-linecap="round"/>
+    <text x="272" y="588" fill="#E0885A">the bass through the pedals</text>
+    <line x1="480" y1="584" x2="512" y2="584" stroke="#F5C542" stroke-width="4" stroke-linecap="round"/>
+    <text x="522" y="588" fill="#F5C542">settings</text>
+    <text x="30" y="616" fill="#A3ABB8">The J-Type comes first: it imitates the pickups, so it belongs before any shifting. The tuner hears the bass before the pedals.</text>
+  </g>
+</svg>

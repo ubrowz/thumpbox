@@ -1,8 +1,12 @@
 # Thumpbox
 
-A bass pedalboard in a single HTML page: tuner, J-type pickups, pitch shift, compressor, envelope filter, drive and keys. Play the bass through an audio
-interface and hear it through the pedals in the headphones, or send it on to an amp. A sibling of
-[Tunewarp](https://github.com/ubrowz/tunewarp), with the same panel.
+A bass pedalboard in a single HTML page: a tuner and six pedals (J-type pickups, pitch shift, compressor, envelope
+filter, drive and electric keys). Play the bass through an audio interface and hear it through the pedals in the
+headphones, or send it on to an amp. Each song in a [Threeline](https://ubrowz.github.io/threeline/) playlist can
+carry its own board, which loads when the song opens. A sibling of [Tunewarp](https://github.com/ubrowz/tunewarp), with
+the same panel.
+
+![How Thumpbox fits together: the bass through the EVO 4 and the six pedals and back; Threeline's playlist sending each song's board, and Store for song sending it back](architecture.svg)
 
 > **Before you try it**
 > - **Chrome or Edge on a computer.** Safari and Firefox cannot choose the output; phones and tablets are untested.
@@ -18,77 +22,118 @@ interface and hear it through the pedals in the headphones, or send it on to an 
 without internet: it keeps a copy of itself (`sw.js`), refreshed whenever it opens online.
 
 To run it locally instead, serve the folder (`python3 -m http.server 8766 --bind 127.0.0.1`) and open
-http://127.0.0.1:8766/; it installs from there too. From `file://` it works as well, but Chrome forgets the microphone
-permission there, and it cannot be installed or talk to Threeline.
-
-## Settings per song, and Threeline
-
-At the right of the message line:
-- **Save…** writes the board as a `.json` file: every pedal (on or off, knobs, switches) and the level. Not the
-  input and output, the tuner's A or mute.
-- **Open…** loads such a file.
-- **Store for “song”** keeps the board with the song open in [Threeline](https://ubrowz.github.io/threeline/)'s
-  playlist. From then on, opening that song in Threeline loads it here: the shift, the drive, everything.
-
-For that, open Threeline and Thumpbox in the same browser, both from ubrowz.github.io (installed as apps or in tabs).
-Open the song from Threeline's playlist; the button then names it. A song with nothing stored leaves the board as it
-is. Threeline keeps the settings with the playlist entry, so the same song can sound different in another gig's list;
-its Save list… puts them in the playlist file too, and TB ✕ in a row forgets them. The browser passes the messages
-itself (a `BroadcastChannel` named `ubrowz-gig`), so it works offline.
+http://127.0.0.1:8766/; it installs from there too, as a separate app. From `file://` it works as well, but Chrome
+forgets the microphone permission there, and it cannot be installed or talk to Threeline.
 
 ## Setup
 
-The same as Tunewarp: wired headphones in the EVO 4, its **monitor mix fully to playback** (or you hear the dry bass on
-top), OUT on the EVO 4, input gain so the IN meter reaches the amber segments without CLIP. Into an amp: the EVO 4's
-line output, best into the amp's FX Return or Line In. No plug-in headphone amp (such as the NUX Mighty Plug) on the
-line output: its own gain and gate crackle on finger noise.
+The same as Tunewarp:
+- Wired headphones in the EVO 4, and its **monitor mix fully to playback**, or you hear the dry bass on top.
+- On the page, IN and OUT on the EVO 4.
+- Input gain so the IN meter reaches the amber segments on the hardest notes, without CLIP.
+- Into an amp: the EVO 4's line output, best into the amp's FX Return or Line In.
+- No plug-in headphone amp (such as the NUX Mighty Plug) on the line output: its own gain and gate crackle on finger
+  noise.
+
+## The panel
+
+Drawn like a piece of hardware, 1420 px wide and scaled to the window; below 760 px wide the pedals stack two by two.
+
+- **Display**: the tuner, and along the bottom each pedal's state (the J-Type's pickup and string, the shift, how much
+  the compressor takes off, where the envelope filter is), and the DELAY: the audio interface and the browser, plus
+  the shift while it shifts.
+- **Tuner**, beside the display: it shows the note, how far off it is (−50…+50 cents, green within ±3) and its
+  frequency. **MUTE** (or T) silences the output while you tune. **A =** sets the reference, 432–446 Hz (440
+  standard). It listens to the bass as played, before the pedals.
+- **Level** (off … +12 dB; halfway is as loud as it comes in). Past 0.7 the output is rounded off with a tanh instead
+  of clipping; the OUT meter's CLIP light shows when it is rounded off hard.
+- **IN / OUT meters**, with CLIP lights.
+- **The message line**, with **Open…**, **Save…** and **Store for “song”** at its right (see
+  [Settings per song](#settings-per-song-and-threeline)).
+- Keys: **1–6** the footswitches, **T** mute, **C** and **G** the Keys' switches, **R** save the last 6 seconds played
+  (before the pedals) as a WAV file in Downloads, **Space** start or stop. Knobs: drag up or down, scroll, arrow keys;
+  double-click for the middle.
+- With two input channels it follows the one being played, as Tunewarp does. Settings are kept in `localStorage`.
 
 ## The pedals
 
-In a fixed order, like a board: **J-type → shift → compressor → envelope filter → drive → keys → level**. Each has a footswitch (or the
-keys 1–6) with a light. Switching fades over about 10 ms, so it never clicks. Every pedal keeps running while off, so it
-comes in already settled.
+In a fixed order, like a board: **J-Type → Shift → Comp → Envelope → Drive → Keys → Level**. Each has a footswitch
+(or its key) with a light. Switching fades over about 10 ms, so it never clicks. While off, a pedal keeps its recent
+input at hand, so it comes in settled.
 
-- **Tuner**, beside the display rather than on the board: the display always shows the note, how far off it is
-  (−50…+50 cents, green within ±3) and its frequency. **MUTE** (or T) silences the output while you tune. **A =** sets the reference, 432–446 Hz (440 standard). It listens to
-  the bass before the pedals.
-- **J-Type**: makes a Precision bass sound like a Jazz bass's two single coils, per string (see below).
+- **J-Type** (1): makes a Precision bass sound like a Jazz bass's two single coils, per string (see
+  [below](#how-the-j-type-works)).
   - **Pickup**: neck … both … bridge, like a J's two volume knobs: one stays full, the other is turned down.
   - **Tone**: like a passive tone knob; 100% is fully open.
   - **Amount**: 100% is how a J would differ, up to 150% to exaggerate it, less to tone it down.
-  - It stays as loud as the P by itself.
-  - The display shows the pickup setting and the string it follows.
-- **Shift**: Tunewarp's pitch shifter as a pedal, so the other pedals work on the shifted bass.
+  - It stays as loud as the P by itself. The display shows the pickup setting and the string it follows.
+- **Shift** (2): Tunewarp's pitch shifter as a pedal, so the other pedals work on the shifted bass.
   - **Shift**: −12…+12 semitones; play in a singer's key with the fingering you know. Double-click for 0.
   - **Dry**: adds the bass as played, curved like Tunewarp's (halfway is −12 dB). With −12 or +12 it doubles at the
     octave; +7 gives power-chord-like fifths.
   - Right after the J-Type, which imitates the pickups and so belongs before any shifting.
   - At 0 the bass passes straight through. Shifted, it adds Tunewarp's delay: 7–12 ms on average, up to about 30 ms on
-    the lowest notes; DELAY on the display includes it.
-  - The tuner still shows the note as played. Stored per song from Threeline, like the rest of the board (see below).
-- **Comp** (compressor): evens out soft and hard notes and lets long notes ring on.
+    the lowest notes.
+- **Comp** (3): evens out soft and hard notes and lets long notes ring on.
   - **Sustain**: how much; the threshold goes from −6 to −30 dBFS and the ratio from 1.5:1 to 8:1.
   - **Attack**: 0.5–50 ms; slower lets the pluck through. Release is 250 ms.
   - **Level**: ±12 dB on top of an automatic make-up, which keeps a note at −12 dBFS about as loud as it came in.
-  - The display shows how much it takes off.
-- **Envelope** (auto-wah): a resonant low-pass that opens with how loud you play, 120 Hz to 3.5 kHz.
+- **Envelope** (4, auto-wah): a resonant low-pass that opens with how loud you play, 120 Hz to 3.5 kHz.
   - **Sens**: where it opens fully: −6 dBFS at 0%, −36 dBFS at 100%. It is closed 36 dB below that.
   - **Peak**: resonance, Q 0.7–10: more is more quack.
   - **Blend**: filtered against clean.
-  - The display shows where the filter is.
-- **Drive**: grit with a clean blend, the usual way for bass.
+- **Drive** (5): grit with a clean blend, the usual way for bass.
   - The dirty path is high-passed at 120 Hz, pushed into a slightly lopsided tanh (+6 to +40 dB), at twice the rate
-    against aliasing, then through a tone low-pass.
-  - **Blend** mixes it with the full clean sound, so the low end stays clean.
+    against aliasing, then through a tone low-pass. **Blend** mixes it with the full clean sound, so the low end stays
+    clean.
   - **Drive**, **Tone** (600 Hz–10 kHz), **Blend**.
-- **Keys**: an electric piano shaped from your own note (see below).
+- **Keys** (6): an electric piano made from your own note (see [below](#how-the-keys-work)).
   - **Bell**: the hammer, how bright and bell-like each pluck starts. It fades in about a quarter of a second, the
     highest overtones first.
   - **Blend**: keys against your bass. **Level**: ±12 dB.
   - **Chords** (the switch, or C): a power chord an octave up: the octave, the fifth above it and the next octave.
-  - **Grit** (the switch, or G): the keys made by distorting the note instead of shifting it: an organ-like fuzz.
-- **Level** (off … +12 dB; halfway is as loud as it comes in). Past 0.7 the output is rounded off with a tanh instead
-  of clipping; the OUT meter's CLIP light shows when it is rounded off hard.
+  - **Grit** (the switch, or G): the keys made by distorting the note instead: an organ-like fuzz.
+
+## Settings per song, and Threeline
+
+A **board** is every pedal (on or off, its knobs and switches) and the level. Not the input and output, the tuner's A
+or mute.
+
+- **Save…** writes the board as a `.json` file; **Open…** loads one.
+- **Store for “song”** keeps the board with the song open in Threeline's playlist. From then on, opening that song in
+  Threeline (or reaching it with `n`) loads it here: the shift, the drive, everything.
+
+For that, open Threeline and Thumpbox in the same browser, both from ubrowz.github.io, installed as apps or in tabs.
+Open a song from Threeline's playlist; the button then names it. Then:
+- A song with nothing stored leaves the board as it is.
+- Threeline keeps the board with the playlist entry, so the same song can sound different in another gig's list. Its
+  rows show "Thumpbox" for songs with a board, **✕ Thumpbox** forgets it, and Save list… puts the boards in the
+  playlist file too.
+- Thumpbox opened after Threeline asks which song is open and loads its board.
+- The browser passes the messages itself (a `BroadcastChannel` named `ubrowz-gig`), so it works offline. Copies opened
+  from different addresses (ubrowz.github.io, 127.0.0.1, `file://`) cannot reach each other.
+
+## How it works
+
+### How it runs
+
+One AudioWorklet (the `#fxSrc` script, loaded as a `data:` URL) runs all pedals per sample on the audio thread. The
+page sends it the settings; it sends back the meters and what the display shows. Its second output is the bass as
+played, for the tuner (a 1 kHz low-pass and an analyser on the page).
+
+The pedals add no delay of their own, except the Shift while it shifts and the clean Keys' upper partials (a few ms).
+CPU: about 2.7% with the first four effects on (the J-Type's filters are most of it), the Shift about 2% more while it
+shifts, the Keys about 2.4% more; a pedal that is off costs next to nothing.
+
+### How the Shift works
+
+Tunewarp's pitch-synchronous delay-line shifter, run per sample (see Tunewarp's README, "How it shifts"):
+- A read head runs through a ring buffer at the ratio 2^(semitones/12).
+- Before it overtakes the input (going up) or falls too far behind (going down), it jumps by a whole number of the
+  note's vibrations and crossfades over 6 ms. The vibration length comes from comparing the newest input with itself.
+- A pluck not read yet is not played twice where that can be helped: going up, the head jumps early, or lands after
+  the click.
+- Formants move with the pitch, like a pitch pedal.
 
 ### How the Keys work
 
@@ -96,9 +141,9 @@ Neither way works out which note you play, so neither can play a wrong one.
 
 **Clean (the default):** additive, from fixed pitch shifts.
 - A copy of the bass, low-passed at 220 Hz (two poles), is mostly the note's fundamental.
-- Four read heads, as in Tunewarp's shifter, play it back at 2, 3, 4 and 6 times the speed. They jump back by whole
-  vibrations of the note, measured on the input; a wrong measurement costs a soft blip, not a wrong pitch.
-  That gives the note's 2nd, 3rd, 4th and 6th harmonics as clean partials, a little behind (up to one jump).
+- Four read heads, as in the Shift, play it back at 2, 3, 4 and 6 times the speed. That gives the note's 2nd, 3rd,
+  4th and 6th harmonics as clean partials, a little behind (up to one jump). A wrong vibration length costs a soft
+  blip, not a wrong pitch.
 - The body is the note with a little of partials 2–4. A pluck (the quick level jumping above a slow one) sets off
   the hammer: more of every partial, fading over about a quarter of a second, the higher the faster.
 - The chord: partials 2, 3 and 4 are exactly the octave, the fifth above it and the double octave.
@@ -108,8 +153,8 @@ Neither way works out which note you play, so neither can play a wrong one.
 tone make exactly its harmonics. On anything else, such as two notes or strings ringing along, they also make sum and
 difference tones, as any distortion does: an organ-like fuzz rather than keys.
 
-Both sound like electric keys, not a recorded grand. That would need the note itself: the experiment is on the
-`piano-experiment` branch.
+Both sound like electric keys, not a recorded grand. A grand from samples needs the note itself, and recognising it
+reliably from a bass is a project of its own; a first try is on the `piano-experiment` branch.
 
 ### How the J-Type works
 
@@ -142,17 +187,7 @@ Its limits:
 A first version averaged over all strings and a third of an octave. That flattened the pickups' effect from ±10–25 dB
 per harmonic to ±3 dB, and it was hard to hear.
 
-With two input channels it follows the one being played, as Tunewarp does. Settings are kept in `localStorage`.
-
-**R** saves the last 6 seconds of the bass as played (before the pedals) as a WAV file in Downloads, for instance to
-show what a pedal did with a passage.
-
-## How it runs
-
-One AudioWorklet (the `#fxSrc` script, loaded as a `data:` URL) runs all pedals per sample on the audio thread. The
-pedals add no delay (only the clean keys' upper partials lag a few ms); the DELAY on the display is the audio interface and the browser. About 2.7% CPU with the first four on, 2.4% more with the keys (the J-Type's filters are most of it; nothing while it is off).
-
-## Measured (synthetic signals, headless Chrome, before any real-hardware test)
+## Measured (synthetic signals, headless Chrome)
 
 `tests/pedals.js`:
 - **Bypass**: the output is the input, bit for bit.
@@ -170,9 +205,14 @@ pedals add no delay (only the clean keys' upper partials lag a few ms); the DELA
   | bridge | −6 | −2 | −2 | +3 | +8 | +8 | +2 | −9 | −7 | −7 | +3 | +3 |
 
   "Both" scoops harmonics 7–12 (on the E string, about 290–500 Hz). "Bridge" thins out the fundamental and lifts
-  harmonics 4–6. On bass notes it comes out as loud as it went in. About 1.5% extra CPU while it is on.
+  harmonics 4–6. On bass notes it comes out as loud as it went in.
 - **Everything at full**: the output stays within the limit, nothing breaks.
 - **Tuner mute**: silence after the fade.
+
+`tests/shift.js` (E1, A1, D2, G2, D3; shifts −12, −5, −2, −1, +1, +2, +5, +7, +12):
+- The pitch that comes out is within 4 cents of the shift on every note, most within 1.
+- At 0, and with the pedal off at any shift, the output is the input, bit for bit.
+- Dry 50% adds the bass at −12 dB; −12 with Dry 100% puts the octave below 14 dB over the note as played.
 
 `tests/keys.js` (E1 to G3, plucked):
 - Clean: only the note's harmonics come out. Between them and an octave below, everything is 46–93 dB down, except
@@ -181,13 +221,10 @@ pedals add no delay (only the clean keys' upper partials lag a few ms); the DELA
   Bell 100% makes the pluck 16 dB brighter above 1.5 kHz than bell 0%; half a second on, they are about the same.
 - Chords: partials 2–4 about as loud as the fundamental.
 - Grit: only harmonics, 52–94 dB clean between them.
-- About as loud as the bass. About 2.4% extra CPU while on; nearly nothing while off.
+- About as loud as the bass.
 
-`tests/shift.js` (E1, A1, D2, G2, D3; shifts −12, −5, −2, −1, +1, +2, +5, +7, +12):
-- The pitch that comes out is within 4 cents of the shift on every note, most within 1.
-- At 0, and with the pedal off at any shift, the output is the input, bit for bit.
-- Dry 50% adds the bass at −12 dB; −12 with Dry 100% puts the octave below 14 dB over the note as played.
-- About 2% extra CPU while it shifts.
+These numbers are from synthetic signals only; the sound itself has been judged by ear on a Precision bass through
+an EVO 4.
 
 ## Tests
 
@@ -200,3 +237,6 @@ node cdp.mjs "$PWD/../index.html" "$(cat shift.js)"                   # the shif
 node cdp.mjs "$PWD/../index.html" "$(cat keys.js)"                    # the keys, clean and grit: only the note's harmonics, the hammer
 node cdpmic.mjs "$PWD/../index.html" '<expr>' [w h out.png]           # with Chrome's fake microphone, for the UI
 ```
+
+The tests render through an `OfflineAudioContext` and pass the settings as `processorOptions` (port messages arrive too
+late in offline rendering). `cdp.mjs` also takes an `http://` address instead of a file.
