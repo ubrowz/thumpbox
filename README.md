@@ -34,7 +34,7 @@ For that, open Threeline and Thumpbox in the same browser, both from ubrowz.gith
 Open the song from Threeline's playlist; the button then names it. A song with nothing stored leaves the board as it
 is. Threeline keeps the settings with the playlist entry, so the same song can sound different in another gig's list;
 its Save list… puts them in the playlist file too, and TB ✕ in a row forgets them. The browser passes the messages
-itself (a `BroadcastChannel` named `ubrowz-gig`, the one Tunewarp listens on for its shift), so it works offline.
+itself (a `BroadcastChannel` named `ubrowz-gig`), so it works offline.
 
 ## Setup
 
@@ -65,8 +65,7 @@ comes in already settled.
   - Right after the J-Type, which imitates the pickups and so belongs before any shifting.
   - At 0 the bass passes straight through. Shifted, it adds Tunewarp's delay: 7–12 ms on average, up to about 30 ms on
     the lowest notes; DELAY on the display includes it.
-  - The tuner still shows the note as played. The Threeline playlist doesn't reach it (that works with Tunewarp
-    itself, served from the same site).
+  - The tuner still shows the note as played. Stored per song from Threeline, like the rest of the board (see below).
 - **Comp** (compressor): evens out soft and hard notes and lets long notes ring on.
   - **Sustain**: how much; the threshold goes from −6 to −30 dBFS and the ratio from 1.5:1 to 8:1.
   - **Attack**: 0.5–50 ms; slower lets the pluck through. Release is 250 ms.
