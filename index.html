@@ -32,10 +32,10 @@
   button,select{font:inherit;color:inherit}
   :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 
-  /* the unit is drawn at 1300 px wide and scaled to the window (see fit()) */
+  /* the unit is drawn at 1420 px wide and scaled to the window (see fit()) */
   .stage{margin:0 auto}
   .unit{
-    position:relative;width:1300px;transform-origin:0 0;
+    position:relative;width:1420px;transform-origin:0 0;
     border-radius:16px;padding:26px 34px 18px;
     background:linear-gradient(180deg,var(--metal-1) 0%,var(--metal-2) 55%,var(--metal-3) 100%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.5),0 20px 50px rgba(0,0,0,.55);
@@ -142,6 +142,7 @@
 
   /* the pedals */
   .board{display:flex;gap:12px}
+  @media (min-width:760px){ .pedal.shift{flex:.72} }   /* two knobs: less room, so the three-knob pedals get more */
   .pedal{flex:1;min-width:0;position:relative;border-radius:14px;padding:14px 3px 16px;display:flex;flex-direction:column;align-items:center;gap:10px;
     background:linear-gradient(180deg,#3b3e43 0%,#2c2e33 60%,#26282c 100%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.12),inset 0 -2px 0 rgba(0,0,0,.45),0 6px 14px rgba(0,0,0,.45)}
@@ -173,8 +174,13 @@
   .status{display:flex;align-items:center;gap:14px;min-height:34px;padding:8px 14px;border-radius:8px;background:#0d0e10;box-shadow:inset 0 1px 3px rgba(0,0,0,.8);font:12px var(--mono);color:var(--amber-dim)}
   #msg.warn,.status .bt{color:#ff8a6a}
   .status .bt{margin-left:auto}
+  .status .presets{margin-left:auto;display:flex;gap:6px;flex:0 0 auto}
+  .status .bt:not([hidden]) + .presets{margin-left:0}
+  .pbtn{font:11px var(--mono);letter-spacing:.06em;color:var(--cream);background:#1b1d21;border:1px solid #3a3d43;border-radius:6px;padding:4px 9px;cursor:pointer}
+  .pbtn:hover:not(:disabled){border-color:var(--orange);color:#fff}
+  .pbtn:disabled{color:#5d6068;cursor:default}
 
-  .help{max-width:1300px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
+  .help{max-width:1420px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
   .help p{margin:4px 0}
   .reqs b{color:#ff8a6a;font-weight:600;display:block}
   .reqs b[hidden]{display:none}
@@ -210,7 +216,7 @@
   <i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
 
   <header class="top">
-    <div class="brand"><h1>Thump<span>box</span></h1><div class="print">Bass pedalboard · tuner and five pedals</div></div>
+    <div class="brand"><h1>Thump<span>box</span></h1><div class="print">Bass pedalboard · tuner and six pedals</div></div>
     <div class="routing">
       <div class="dev"><label class="print" for="inDev">In</label><span class="box"><span class="led" id="inLed"></span><select id="inDev"><option value="">Audio interface (picked on Start)</option></select></span></div>
       <div class="dev" id="outRow"><label class="print" for="outDev">Out</label><span class="box"><span class="led" id="outLed"></span><select id="outDev"><option value="">This computer's output</option></select></span></div>
@@ -244,6 +250,7 @@
           <div class="rule"></div>
           <div class="chain" id="chain">
             <span id="cJ"><span class="lab">J-TYPE </span><b id="vJ">off</b></span>
+            <span id="cShift"><span class="lab">SHIFT </span><b id="vShift">off</b></span>
             <span id="cComp"><span class="lab">COMP </span><b id="vComp">off</b></span>
             <span id="cEnv"><span class="lab">ENVELOPE </span><b id="vEnv">off</b></span>
             <span id="cDrive"><span class="lab">DRIVE </span><b id="vDrive">off</b></span>
@@ -271,19 +278,25 @@
     </div>
   </div>
 
-  <div class="status" role="status"><span id="msg">Press Start, or Space.</span><span class="bt" id="btWarn" hidden>Bluetooth is about 0.2 s behind: too late to play along. Use wired headphones in the interface.</span></div>
+  <div class="status" role="status"><span id="msg">Press Start, or Space.</span><span class="bt" id="btWarn" hidden>Bluetooth is about 0.2 s behind: too late to play along. Use wired headphones in the interface.</span>
+    <span class="presets">
+      <button class="pbtn" id="pOpen" title="Load the board's settings from a .json file saved with Save…">Open…</button>
+      <button class="pbtn" id="pSave" title="Save the board's settings (every pedal and the level) as a .json file">Save…</button>
+      <button class="pbtn" id="pStore" disabled title="Open a song from Threeline's playlist first (Threeline open in this browser, from the same site)">Store for song</button>
+      <input type="file" id="pFile" accept=".json,application/json" hidden>
+    </span></div>
 </div>
 </div>
 <div class="help">
   <p class="reqs"><b id="reqsWarn" hidden>This browser cannot choose an output, and Thumpbox is untested here.</b>
     Needs Chrome or Edge on a computer, an audio interface with an instrument input (such as the Audient EVO 4) and wired
     headphones. Tested only on a Mac with Chrome and an EVO 4.</p>
-  <p>Keys: <kbd>1</kbd>–<kbd>5</kbd> the footswitches, <kbd>T</kbd> mute to tune, <kbd>C</kbd> power chords, <kbd>G</kbd> grit, <kbd>R</kbd> save the last 6 seconds played as a WAV file, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
+  <p>Keys: <kbd>1</kbd>–<kbd>6</kbd> the footswitches, <kbd>T</kbd> mute to tune, <kbd>C</kbd> power chords, <kbd>G</kbd> grit, <kbd>R</kbd> save the last 6 seconds played as a WAV file, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
   <p>The pedals add no delay of their own; what the display shows is the audio interface and the browser. Nothing is recorded or sent anywhere.</p>
 </div>
 
 <!-- The pedals run on the browser's audio thread, in blocks of 128 samples, one after the other:
-     J-type pickups → compressor → envelope filter → drive → keys → level. The tuner listens to the input before them. -->
+     J-type pickups → shift → compressor → envelope filter → drive → keys → level. The tuner listens to the input before them. -->
 <script type="text/plain" id="fxSrc">
 const TAU = 2 * Math.PI;
 const JT_TAPS = 512, JT_OPENS = [41.2, 55, 73.4, 98];
@@ -369,6 +382,160 @@ class UpShifter {
   }
 }
 
+// The Shift pedal: Tunewarp's pitch-synchronous shifter, one sample at a time (see Tunewarp's README, "How it shifts").
+// A read head runs through a ring buffer at the ratio r and, before it overtakes the input (up) or falls too far behind
+// (down), jumps by whole vibrations of the note and crossfades; a pluck not read yet is never played twice where it can
+// be helped. At 0 semitones the pedal passes the bass straight through.
+class PitchShift {
+  constructor(sr){
+    this.N = 1 << 17; this.M = this.N - 1;
+    this.x = new Float32Array(this.N); this.w = 0;
+    this.DEC = sr > 64000 ? 8 : 4;
+    this.ND = 1 << 15; this.MD = this.ND - 1;
+    this.y = new Float32Array(this.ND); this.wd = 0;
+    const fc = 1500, Q = Math.SQRT1_2, w0 = 2 * Math.PI * fc / sr, al = Math.sin(w0) / (2 * Q), cs = Math.cos(w0);
+    const a0 = 1 + al;
+    this.bq = { b0: (1 - cs) / 2 / a0, b1: (1 - cs) / a0, b2: (1 - cs) / 2 / a0, a1: -2 * cs / a0, a2: (1 - al) / a0 };
+    this.z = [0, 0, 0, 0];
+    this.DMIN = 4;
+    this.L = Math.round(0.006 * sr);
+    this.Jmin = Math.round(0.0014 * sr);
+    this.Jmax = Math.round(0.040 * sr);
+    this.NW = Math.round(0.010 * sr / this.DEC);
+    this.NWmax = Math.round(0.056 * sr / this.DEC);
+    this.RW = Math.round(0.006 * sr);
+    this.cs = new Float32Array(Math.ceil((this.Jmax + this.L) / this.DEC) + 4);
+    this.r = 1;
+    this.p = -1; this.q = 0; this.f = -1;
+    this.T = this.Jmin; this.nextT = 0;
+    this.Lc = this.L;
+    this.pv = 0; this.hfAcc = 0; this.hfAvg = 0; this.A = -1e9;
+    this.C = Math.round(0.004 * sr);
+    this.d = 0;                                          // how far the head is behind the input, for the display
+  }
+
+  read(p){
+    const x = this.x, M = this.M, i = Math.floor(p), t = p - i;
+    const xm = x[(i - 1) & M], x0 = x[i & M], x1 = x[(i + 1) & M], x2 = x[(i + 2) & M];
+    const c1 = 0.5 * (x1 - xm), c2 = xm - 2.5 * x0 + 2 * x1 - 0.5 * x2, c3 = 0.5 * (x2 - xm) + 1.5 * (x0 - x1);
+    return ((c3 * t + c2) * t + c1) * t + x0;
+  }
+
+  // The best jump from head p in direction dir (−1 back, +1 ahead), at most maxJ.
+  // With need > 0 it gives up (null) unless a match at least that good is found.
+  search(dir, p, minJ, maxJ, need){
+    const y = this.y, MD = this.MD, D = this.DEC, cs = this.cs;
+    const pd = Math.floor(p / D);
+    let jLo = Math.ceil(minJ / D), jHi = Math.min(Math.floor(maxJ / D), cs.length - 2);
+    if (dir > 0) jHi = Math.min(jHi, this.wd - pd - 1);
+    if (jHi < jLo) return need > 0 ? null : { J: Math.max(minJ, Math.min(this.Jmin, maxJ)), c: 0 };
+    // the energy of the window before p, for every length, from the far end in
+    const NWmax = this.NWmax, ea = this.ea || (this.ea = new Float64Array(NWmax + 1));
+    ea[0] = 0;
+    for (let k = 1; k <= NWmax; k++){ const v = y[(pd - k) & MD]; ea[k] = ea[k - 1] + v * v; }
+    if (ea[this.NW] < 1e-9 * this.NW) return { J: Math.max(minJ, this.Jmin), c: 1 };   // silence: the shortest jump will do
+    let best = -2;
+    for (let j = jLo; j <= jHi; j++){
+      const o = dir * j, nw = Math.min(NWmax, Math.max(this.NW, Math.round(1.3 * j)));
+      let ab = 0, eb = 0;
+      for (let k = pd - nw; k < pd; k++){ const b = y[(k + o) & MD]; ab += y[k & MD] * b; eb += b * b; }
+      const c = ab / Math.sqrt(ea[nw] * eb + 1e-20);
+      cs[j] = c; if (c > best) best = c;
+    }
+    // the shortest jump that is about as good as the best: a single vibration,
+    // not two. Only a real peak: a low note looks much like itself a moment
+    // later, so the short end of the range is no match by being high.
+    const floor = Math.max(need, best - 0.03);
+    let pick = -1;
+    for (let j = jLo + 1; j < jHi; j++){
+      const c = cs[j];
+      if (c >= floor && c >= cs[j - 1] && c > cs[j + 1]){ pick = j; break; }
+    }
+    if (pick < 0){
+      if (need > 0) return null;
+      for (let j = jLo; j <= jHi; j++) if (cs[j] === best){ pick = j; break; }
+    }
+    // to the sample, at the full rate
+    const x = this.x, M = this.M, RW = this.RW, ip = Math.floor(p);
+    let ea2 = 0;
+    for (let k = ip - RW; k < ip; k++){ const v = x[k & M]; ea2 += v * v; }
+    let J = pick * D, bc = -2;
+    const lo = Math.max(minJ, pick * D - D - 1), hi = Math.min(maxJ, pick * D + D + 1);
+    for (let jj = lo; jj <= hi; jj++){
+      const o = dir * jj;
+      let ab = 0, eb = 0;
+      for (let k = ip - RW; k < ip; k++){ const b = x[(k + o) & M]; ab += x[k & M] * b; eb += b * b; }
+      const c = ab / Math.sqrt(ea2 * eb + 1e-20);
+      if (c > bc){ bc = c; J = jj; }
+    }
+    return { J, c: best };
+  }
+
+  // one sample into the buffers (also while the pedal is off or at 0, so it comes in with the recent past at hand)
+  feed(v){
+    const b = this.bq, z = this.z;
+    this.x[this.w & this.M] = v;
+    let u = b.b0 * v + z[0]; z[0] = b.b1 * v - b.a1 * u + z[1]; z[1] = b.b2 * v - b.a2 * u;
+    let u2 = b.b0 * u + z[2]; z[2] = b.b1 * u - b.a1 * u2 + z[3]; z[3] = b.b2 * u - b.a2 * u2;
+    if ((this.w % this.DEC) === 0){ this.y[this.wd & this.MD] = u2; this.wd++; }
+    // a pluck: a sudden burst of the bright click a ringing note does not have
+    const h = v - this.pv; this.pv = v; this.hfAcc += h * h;
+    if ((this.w & 31) === 31){
+      const e = this.hfAcc / 32;
+      if (e > 1e-7 && e > 10 * this.hfAvg && this.w - this.A > 0.025 * sampleRate){ this.A = this.w - 48; }
+      this.hfAvg = 0.95 * this.hfAvg + 0.05 * e; this.hfAcc = 0;
+    }
+    this.w++;
+  }
+  // one sample in, the shifted sample out
+  step(v){
+    this.feed(v);
+    const r = this.r, L = this.L, DMIN = this.DMIN, wi = this.w;
+    if (this.p < 0) this.p = wi - DMIN;
+    let d = wi - this.p;
+    if (d > this.N - 4096 || (d < DMIN && this.f < 0)){ this.p = wi - DMIN; this.f = -1; d = DMIN; }
+    if (wi >= this.nextT){ this.T = this.search(-1, wi - DMIN, this.Jmin, this.Jmax, 0).J; this.nextT = wi + 384; }
+    const trig = DMIN + L * (r - 1) + 2, upMin = Math.max(this.Jmin, Math.ceil(L * (r - 1) * 1.15) + 8);
+    if (this.f < 0){
+      let early = false;
+      if (r > 1 && this.A > this.p && d > trig){
+        const ahead = this.A - this.p, dA = d - ahead * (r - 1) / r;
+        const run = (dA - trig) * r / (r - 1);
+        const Lp = Math.floor(ahead / r) - 8;
+        if (run < Math.max(upMin, this.T) + this.C && Lp >= 48){ early = true; this.Lc = Math.min(L, Lp); }
+      }
+      if (r > 1 && (early || d <= trig)){
+        let hi = this.Jmax + Math.ceil(L * (r - 1));
+        const past = this.p - this.A - this.C;
+        if (!early && this.A < this.p && past >= upMin + 2 * this.DEC && past < hi) hi = past;
+        const s = this.search(-1, this.p, upMin, hi, 0);
+        this.q = this.p - s.J; this.f = 0;
+        if (!early) this.Lc = L;
+      } else if (r <= 1 && d >= DMIN + this.T + 8){
+        const T = this.T, k = Math.max(1, Math.floor(Math.min(d - DMIN - 8, this.Jmax) / T));
+        const lo = Math.max(this.Jmin, Math.floor(k * T * 0.96)), hi = Math.min(Math.floor(d - DMIN - 1), Math.ceil(k * T * 1.04));
+        const s = this.search(1, this.p, lo, hi, 0);
+        this.q = this.p + s.J; this.f = 0; this.Lc = L;
+      }
+    }
+    let o;
+    if (this.f >= 0){
+      const g = 0.5 - 0.5 * Math.cos(Math.PI * this.f / this.Lc);
+      if (wi - this.p < DMIN) this.p = wi - DMIN;
+      if (wi - this.q < DMIN) this.q = wi - DMIN;
+      o = (1 - g) * this.read(this.p) + g * this.read(this.q);
+      this.q += r;
+      if (++this.f >= this.Lc){ this.p = this.q; this.f = -1; }
+      else this.p += r;
+    } else {
+      o = this.read(this.p);
+      this.p += r;
+    }
+    this.d = d;
+    return o;
+  }
+}
+
 class Pedals extends AudioWorkletProcessor {
   constructor(opts){
     super();
@@ -376,6 +543,7 @@ class Pedals extends AudioWorkletProcessor {
     this.p = {
       gain: 1, mute: false, chan: -1, ref: 440,
       jtype: { on: false, tone: 100 },
+      shift: { on: false, semis: 0, dry: 0 },
       comp: { on: false, sustain: 50, attack: 50, level: 0 },
       env: { on: false, sens: 50, reso: 40, blend: 70 },
       drive: { on: false, drive: 40, tone: 50, blend: 50 },
@@ -407,7 +575,9 @@ class Pedals extends AudioWorkletProcessor {
     this.hpA = 1 / (1 + TAU * 120 / sr); this.hpX = 0; this.hpY = 0; this.hPrev = 0; this.tY = 0;
     this.dcA = 1 / (1 + TAU * 10 / sr); this.dcX = 0; this.dcY = 0;      // the shaper is lopsided (warmer): it makes DC, taken out again
     // each pedal fades in and out over about 10 ms, so a footswitch never clicks
-    this.m = { jtype: 0, comp: 0, env: 0, drive: 0, keys: 0, out: 1 }; this.mK = onePole(0.01, sr);
+    this.m = { jtype: 0, shift: 0, comp: 0, env: 0, drive: 0, keys: 0, out: 1 };
+    this.mK = onePole(0.01, sr);
+    this.sh = new PitchShift(sr); this.sMix = 0; this.sDry = 0; this.sDsum = 0; this.sDn = 0;   // the Shift pedal
     this.gS = 1; this.dGS = 1; this.gK = onePole(0.03, sr);
     this.peak = 0; this.opk = 0; this.over = false; this.tell = 0;
     this.set((opts && opts.processorOptions) || {});
@@ -428,7 +598,8 @@ class Pedals extends AudioWorkletProcessor {
       let s = 0; for (let k = 1; k < 4; k++) if (m.f0 >= JT_OPENS[k] * 0.98) s = k;
       if (s !== this.jCur){ this.jPrev = this.jCur; this.jCur = s; this.jX = 0; }
     }
-    for (const k of ["jtype", "comp", "env", "drive", "keys"]) if (m[k]) Object.assign(p[k], m[k]);
+    for (const k of ["jtype", "shift", "comp", "env", "drive", "keys"]) if (m[k]) Object.assign(p[k], m[k]);
+    this.sh.r = Math.pow(2, p.shift.semis / 12);
     this.kG = Math.pow(10, p.keys.level / 20); this.kWet = p.keys.blend / 100; this.kBell = p.keys.bell / 100;
     const sr = sampleRate, c = p.comp, e = p.env, d = p.drive, j = p.jtype;
     this.jTK = 1 - Math.exp(-TAU * 300 * Math.pow(16000 / 300, j.tone / 100) / sr);   // the tone knob: 300 Hz … 16 kHz
@@ -516,7 +687,7 @@ class Pedals extends AudioWorkletProcessor {
     const src = nch ? inp[Math.min(this.live, nch - 1)] : null;
 
     const m = this.m, mK = this.mK, sr = sampleRate;
-    const tK = p.keys.on ? 1 : 0, tJ = p.jtype.on ? 1 : 0, tComp = p.comp.on ? 1 : 0, tEnv = p.env.on ? 1 : 0, tDrive = p.drive.on ? 1 : 0, tOut = p.mute ? 0 : 1;
+    const tS = p.shift.on ? 1 : 0, sAt = p.shift.semis !== 0 ? 1 : 0, sDryT = Math.pow(p.shift.dry / 100, 2), tK = p.keys.on ? 1 : 0, tJ = p.jtype.on ? 1 : 0, tComp = p.comp.on ? 1 : 0, tEnv = p.env.on ? 1 : 0, tDrive = p.drive.on ? 1 : 0, tOut = p.mute ? 0 : 1;
     for (let i = 0; i < n; i++){
       const raw = src ? src[i] : 0;
       const a = Math.abs(raw); if (a > this.peak) this.peak = a;
@@ -524,7 +695,7 @@ class Pedals extends AudioWorkletProcessor {
       this.rec[this.recW] = raw; if (++this.recW === this.rec.length) this.recW = 0;
       let x = raw;
 
-      m.keys += (tK - m.keys) * mK; m.jtype += (tJ - m.jtype) * mK; m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
+      m.shift += (tS - m.shift) * mK; this.sMix += (sAt - this.sMix) * mK; this.sDry += (sDryT - this.sDry) * mK; m.keys += (tK - m.keys) * mK; m.jtype += (tJ - m.jtype) * mK; m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
 
       // J-type: the filter bank, the tone knob, the level
       {
@@ -545,6 +716,12 @@ class Pedals extends AudioWorkletProcessor {
           x += (this.jT - x) * m.jtype;
         } else this.jX = 1;
       }
+      // shift: the shifted bass (at 0, the bass itself), with DRY adding the bass as played, as in Tunewarp
+      if (m.shift > 1e-4){
+        const v = this.sh.step(x), sv = x + (v - x) * this.sMix;
+        x += (sv + this.sDry * x * this.sMix - x) * m.shift;
+        if (tS && sAt){ this.sDsum += this.sh.d; this.sDn++; }
+      } else this.sh.feed(x);
       // compressor
       {
         const l = 20 * Math.log10(Math.abs(x) + 1e-9);
@@ -600,8 +777,8 @@ class Pedals extends AudioWorkletProcessor {
 
     this.tell += n;
     if (this.tell >= sr / 20){
-      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, gr: this.grMax, fc: this.fc, jStr: this.jCur, live: this.live, nch });
-      this.tell = 0; this.peak = 0; this.opk = 0; this.over = false; this.grMax = 0;
+      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, gr: this.grMax, fc: this.fc, jStr: this.jCur, sDelay: this.sDn ? this.sDsum / this.sDn / sr : 0, live: this.live, nch });
+      this.tell = 0; this.peak = 0; this.opk = 0; this.over = false; this.grMax = 0; this.sDsum = 0; this.sDn = 0;
     }
     return true;
   }
@@ -620,6 +797,7 @@ const K = { set: "thumpbox-settings", out: "thumpbox-output", input: "thumpbox-i
 const DEFAULTS = {
   vol: 50, ref: 440, mute: false,
   jtype: { on: false, pickup: 50, tone: 100, amount: 100 },
+  shift: { on: false, semis: 0, dry: 0 },
   comp: { on: false, sustain: 50, attack: 50, level: 0 },
   env: { on: false, sens: 50, reso: 40, blend: 70 },
   drive: { on: false, drive: 40, tone: 50, blend: 50 },
@@ -629,7 +807,7 @@ const S = structuredClone(DEFAULTS);
 try {
   const saved = JSON.parse(localStorage.getItem(K.set) || "{}");
   for (const k of ["vol", "ref", "mute"]) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
-  for (const k of ["jtype", "comp", "env", "drive", "keys"]) if (saved[k]) for (const j in S[k]) if (typeof saved[k][j] === typeof S[k][j]) S[k][j] = saved[k][j];
+  for (const k of ["jtype", "shift", "comp", "env", "drive", "keys"]) if (saved[k]) for (const j in S[k]) if (typeof saved[k][j] === typeof S[k][j]) S[k][j] = saved[k][j];
 } catch(e){}
 const save = () => localStorage.setItem(K.set, JSON.stringify(S));
 let run = null;                                            // { ctx, stream, node, an, buf, timer, … }
@@ -637,7 +815,7 @@ let run = null;                                            // { ctx, stream, nod
 const gainOf = vol => 4 * Math.pow(vol / 100, 2);          // halfway is as loud as it comes in, the top 4× (+12 dB)
 function send(){
   if (!run) return;
-  run.node.port.postMessage({ gain: gainOf(S.vol), mute: S.mute, ref: S.ref, jtype: S.jtype, jfir: jDesignFor(run.ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, keys: S.keys });
+  run.node.port.postMessage({ gain: gainOf(S.vol), mute: S.mute, ref: S.ref, jtype: S.jtype, shift: S.shift, jfir: jDesignFor(run.ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, keys: S.keys });
 }
 
 /* ---------- the J-type's filters ---------- */
@@ -735,9 +913,9 @@ function jDesignFor(sr){
 function fit(){
   const unit = $("#unit"), stage = $("#stage");
   if (innerWidth < 760){ unit.style.transform = ""; stage.style.width = stage.style.height = ""; return; }
-  const k = Math.min(1, (document.documentElement.clientWidth - 32) / 1300);
+  const k = Math.min(1, (document.documentElement.clientWidth - 32) / 1420);
   unit.style.transform = k < 1 ? `scale(${k})` : "";
-  stage.style.width = 1300 * k + "px";
+  stage.style.width = 1420 * k + "px";
   stage.style.height = unit.offsetHeight * k + "px";
 }
 addEventListener("resize", fit);
@@ -799,11 +977,12 @@ function makeKnob(parent, c){
 
 /* ---------- the master level ---------- */
 
-makeKnob($("#master"), {
+const REFRESH = [];                                        // redraws every knob and switch, after loading settings
+REFRESH.push(makeKnob($("#master"), {
   label: "Level", aria: "Output level", min: 0, max: 100, step: 1, rest: 50, size: 92, px: 1.5,
   get: () => S.vol, set: v => { S.vol = v; save(); send(); },
   fmt: v => v ? signed(Math.round(20 * Math.log10(gainOf(v)))) + " dB" : "off",
-});
+}));
 
 /* ---------- the pedals ---------- */
 
@@ -818,26 +997,33 @@ const PEDALS = [
       { k: "tone", label: "Tone", min: 0, max: 100, step: 1, rest: 100, fmt: pct, title: "Like a passive tone knob: 100% is fully open" },
       { k: "amount", label: "Amount", min: 0, max: 150, step: 5, rest: 100, fmt: pct, title: "100% is how a J would differ; more exaggerates it, less tones it down" },
     ], note: "Makes a P bass sound like a J's two single coils, per string. Both on: scooped mids and growl. Bridge alone: the nasal solo sound." },
-  { id: "comp", name: "Comp", sub: "compressor", key: "2",
+  { id: "shift", name: "Shift", sub: "semitones", key: "2",
+    knobs: [
+      { k: "semis", label: "Shift", min: -12, max: 12, step: 1, rest: 0, fmt: v => v === 0 ? "0" : signed(v),
+        title: "Semitones up or down: play in another key with the fingering you know" },
+      { k: "dry", label: "Dry", min: 0, max: 100, step: 1, rest: 0, fmt: pct,
+        title: "Adds your bass as played. With −12 or +12: octave doubling; +7: power-chord-like" },
+    ], note: "Moves your bass up or down by semitones, before the other pedals. Dry adds it as played, for octaves and fifths." },
+  { id: "comp", name: "Comp", sub: "compressor", key: "3",
     knobs: [
       { k: "sustain", label: "Sustain", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "How much it evens out: the threshold goes down and the ratio up" },
       { k: "attack", label: "Attack", min: 0, max: 100, step: 1, rest: 50, fmt: v => { const ms = 0.5 * Math.pow(100, v / 100); return (ms < 10 ? ms.toFixed(1) : Math.round(ms)) + " ms"; },
         title: "How fast it grabs a note. Slower lets the pluck through" },
       { k: "level", label: "Level", min: -12, max: 12, step: 1, rest: 0, fmt: v => signed(v) + " dB", title: "On top of the automatic make-up" },
     ], note: "Evens out soft and hard notes, and lets long notes ring on. The display shows how much it takes off." },
-  { id: "env", name: "Envelope", sub: "auto-wah", key: "3",
+  { id: "env", name: "Envelope", sub: "auto-wah", key: "4",
     knobs: [
       { k: "sens", label: "Sens", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "How far a pluck opens the filter" },
       { k: "reso", label: "Peak", min: 0, max: 100, step: 1, rest: 40, fmt: pct, title: "The filter's resonance: more is more quack" },
       { k: "blend", label: "Blend", min: 0, max: 100, step: 1, rest: 70, fmt: pct, title: "Filtered against clean" },
     ], note: "A filter that opens with every pluck and closes as the note fades: the funk quack. Harder plucks open it further." },
-  { id: "drive", name: "Drive", sub: "with clean blend", key: "4",
+  { id: "drive", name: "Drive", sub: "with clean blend", key: "5",
     knobs: [
       { k: "drive", label: "Drive", min: 0, max: 100, step: 1, rest: 40, fmt: pct, title: "How hard the dirty path is pushed" },
       { k: "tone", label: "Tone", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "The dirty path's brightness" },
       { k: "blend", label: "Blend", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "Dirty against clean. The clean path keeps the lows" },
     ], note: "Grit above 120 Hz, mixed with your clean sound, so the low end stays round and tight." },
-  { id: "keys", name: "Keys", sub: "electric piano", key: "5",
+  { id: "keys", name: "Keys", sub: "electric piano", key: "6",
     knobs: [
       { k: "bell", label: "Bell", min: 0, max: 100, step: 1, rest: 50, fmt: pct, title: "The hammer: how bright and bell-like each pluck starts" },
       { k: "blend", label: "Blend", min: 0, max: 100, step: 1, rest: 80, fmt: pct, title: "Keys against your bass" },
@@ -867,7 +1053,7 @@ for (const pd of PEDALS){
   const kn = el.querySelector(".knobs");
   for (const c of pd.knobs){
     const obj = S[pd.id];
-    makeKnob(kn, { ...c, get: () => obj[c.k], set: v => { obj[c.k] = v; save(); send(); if (pd.id === "jtype") showChain(); } });
+    REFRESH.push(makeKnob(kn, { ...c, get: () => S[pd.id][c.k], set: v => { S[pd.id][c.k] = v; save(); send(); if (pd.id === "jtype") showChain(); } }));
   }
   if (pd.note){ const nt = document.createElement("div"); nt.className = "note"; nt.textContent = pd.note; kn.after(nt); }
   if (pd.toggles){
@@ -878,7 +1064,7 @@ for (const pd of PEDALS){
       const show = () => b.setAttribute("aria-pressed", !!S[pd.id][t.k]);
       b.addEventListener("click", () => { S[pd.id][t.k] = !S[pd.id][t.k]; save(); send(); show(); showChain(); });
       t.flip = () => b.click();
-      row.append(b); show();
+      row.append(b); show(); REFRESH.push(show);
     }
     el.querySelector(".stomp").before(row);
   }
@@ -896,6 +1082,7 @@ $("#refV").textContent = S.ref;
 // the bottom line of the display: what each pedal is doing
 function showChain(live){
   const set = (id, on, text) => { $("#c" + id).classList.toggle("off", !on); $("#v" + id).textContent = on ? text : "off"; };
+  set("Shift", S.shift.on, S.shift.semis === 0 ? "0" : signed(S.shift.semis));
   set("J", S.jtype.on, pickupName(S.jtype.pickup) + (live && run && live.jStr !== undefined ? " · " + ["E", "A", "D", "G", "–"][live.jStr] : ""));
   set("Comp", S.comp.on, live && run ? (live.gr >= 0.5 ? "−" + live.gr.toFixed(0) + " dB" : "0 dB") : "on");
   set("Env", S.env.on, live && run ? Math.round(live.fc) + " Hz" : "on");
@@ -933,6 +1120,71 @@ function saveWav(x, sr){
   setTimeout(() => URL.revokeObjectURL(a.href), 5000);
   msg(`Saved the last 6 seconds as ${name} (in Downloads).`);
 }
+
+/* ---------- settings per song: files, and Threeline's playlist ---------- */
+
+// A preset is the board: every pedal (on or off, knobs, switches) and the level. Not the devices, the tuner's A or mute.
+const PRESET_PARTS = ["jtype", "shift", "comp", "env", "drive", "keys"];
+const presetOf = () => ({ thumpboxPreset: 1, vol: S.vol, ...Object.fromEntries(PRESET_PARTS.map(k => [k, { ...S[k] }])) });
+function applyPreset(o){
+  if (!o || o.thumpboxPreset !== 1) throw new Error("not Thumpbox settings");
+  if (typeof o.vol === "number" && o.vol >= 0 && o.vol <= 100) S.vol = o.vol;
+  for (const k of PRESET_PARTS) if (o[k]) for (const j in S[k]) if (typeof o[k][j] === typeof S[k][j]) S[k][j] = o[k][j];
+  save(); send();
+  REFRESH.forEach(f => f());
+  PEDALS.forEach(pd => showPedal(pd.id));
+  showChain();
+}
+const fileName = t => (t || "settings").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "settings";
+$("#pSave").addEventListener("click", () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(presetOf(), null, 1)], { type: "application/json" }));
+  a.download = "thumpbox-" + fileName(gigSong && gigSong.title) + ".json"; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  msg("Saved the board's settings as " + a.download + " (in Downloads).");
+});
+$("#pOpen").addEventListener("click", () => $("#pFile").click());
+$("#pFile").addEventListener("change", async e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if (!f) return;
+  try { applyPreset(JSON.parse(await f.text())); msg("Loaded the settings from " + f.name + "."); }
+  catch(err){ msg("Could not load " + f.name + ": " + err.message + ".", true); }
+});
+
+// Threeline, open in this browser from the same site (ubrowz.github.io), says which song of its playlist opens and
+// sends the settings stored for it. Store for song sends the board back, to be kept with that playlist entry.
+let gigSong = null;                                        // { id, title } of the song open in Threeline
+const gig = "BroadcastChannel" in window ? new BroadcastChannel("ubrowz-gig") : null;
+function showGigSong(){
+  const b = $("#pStore");
+  b.disabled = !gigSong;
+  b.textContent = gigSong ? `Store for “${gigSong.title.length > 22 ? gigSong.title.slice(0, 21) + "…" : gigSong.title || "Untitled"}”` : "Store for song";
+  b.title = gigSong ? `Keep the board's settings with “${gigSong.title || "Untitled"}” in Threeline's playlist; they load whenever that song opens`
+    : "Open a song from Threeline's playlist first (Threeline open in this browser, from the same site)";
+}
+if (gig){
+  gig.onmessage = e => {
+    const d = e.data || {};
+    if (d.from !== "threeline") return;
+    if (d.type === "song" && typeof d.id === "string"){
+      gigSong = { id: d.id, title: String(d.title || "").slice(0, 80) }; showGigSong();
+      const t = `“${gigSong.title || "Untitled"}”`;
+      if (d.thumpbox){
+        try { applyPreset(d.thumpbox); msg(`Threeline: ${t}, its settings are loaded.`); }
+        catch(err){ msg(`Threeline: ${t}, but its settings could not be read.`, true); }
+      } else msg(`Threeline: ${t}. No settings stored for it yet, so the board stays as it is (Store for song keeps them).`);
+    } else if (d.type === "stored" && gigSong && d.id === gigSong.id){
+      msg(`Stored with “${gigSong.title || "Untitled"}” in Threeline's playlist. Save list… there keeps them in the playlist file too.`);
+    } else if (d.type === "storeFailed"){
+      msg("Threeline could not store them: " + (d.why || "the song is not in its playlist") + ".", true);
+    }
+  };
+  gig.postMessage({ from: "thumpbox", type: "hello" });   // Threeline already open: which song is it on?
+}
+$("#pStore").addEventListener("click", () => {
+  if (!gig || !gigSong) return;
+  gig.postMessage({ from: "thumpbox", type: "store", id: gigSong.id, preset: presetOf() });
+});
 
 /* ---------- the tuner display ---------- */
 
@@ -1105,7 +1357,7 @@ async function start(){
   const node = new AudioWorkletNode(ctx, "thumpbox-pedals", {
     numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
     channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete",
-    processorOptions: { gain: gainOf(S.vol), mute: S.mute, ref: S.ref, jtype: S.jtype, jfir: jDesignFor(ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, keys: S.keys },
+    processorOptions: { gain: gainOf(S.vol), mute: S.mute, ref: S.ref, jtype: S.jtype, shift: S.shift, jfir: jDesignFor(ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, keys: S.keys },
   });
   node.onprocessorerror = e => { console.error("Thumpbox pedals stopped:", e); msg("The pedals stopped with an error on the audio thread. Please tell what the console says (⌥⌘J).", true); };
   src.connect(node);
@@ -1122,7 +1374,7 @@ async function start(){
     const d = e.data;
     if (d.grab){ saveWav(d.grab, d.sr); return; }
     run.peak = Math.max(run.peak, d.peak); run.outPeak = Math.max(run.outPeak, d.outPeak || 0); run.over = run.over || !!d.over;
-    run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc; run.jStr = d.jStr;
+    run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc; run.jStr = d.jStr; run.sDelay = d.sDelay || 0;
   };
   run.timer = setInterval(tick, 50);
   track.addEventListener("ended", () => { if (run && run.stream === stream){ stop(); msg("The input went away. Pick it again and Start.", true); } });
@@ -1196,9 +1448,10 @@ function tick(){
   meter("#mOut", "#clipOut", meterState.out, st.outPeak, st.over);
   showChain({ gr: st.gr, fc: st.fc, jStr: st.jStr });
   st.peak = 0; st.outPeak = 0; st.over = false; st.gr = 0;
-  const ms = Math.round(st.chain * 1000);
+  const sd = S.shift.on && S.shift.semis !== 0 ? st.sDelay || 0 : 0, ms = Math.round((st.chain + sd) * 1000);
   $("#delay").textContent = ms + " ms";
-  $("#delay").title = "The audio interface and the browser, in and out. The pedals add none.";
+  $("#delay").title = sd ? `The audio interface and the browser, in and out: ${Math.round(st.chain * 1000)} ms; the shift, on average: ${Math.round(sd * 1000)} ms.`
+    : "The audio interface and the browser, in and out. The pedals add none.";
 
   st.an.getFloatTimeDomainData(st.buf);
   let s = 0; for (const v of st.buf) s += v * v;

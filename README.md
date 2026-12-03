@@ -1,6 +1,6 @@
 # Thumpbox
 
-A bass pedalboard in a single HTML page: tuner, J-type pickups, compressor, envelope filter, drive and keys. Play the bass through an audio
+A bass pedalboard in a single HTML page: tuner, J-type pickups, pitch shift, compressor, envelope filter, drive and keys. Play the bass through an audio
 interface and hear it through the pedals in the headphones, or send it on to an amp. A sibling of
 [Tunewarp](https://github.com/ubrowz/tunewarp), with the same panel.
 
@@ -11,20 +11,30 @@ interface and hear it through the pedals in the headphones, or send it on to an 
 > - **Tested only on a Mac with Chrome and an EVO 4.**
 > - All audio stays in the browser; nothing is sent anywhere.
 
-Serve the folder and open the page in Chrome or Edge, then press Start:
+**Use it:** https://ubrowz.github.io/thumpbox/ — no install, no server.
 
-```sh
-python3 -m http.server 8766 --bind 127.0.0.1   # in this folder
-```
+**Offline, as an app:** in Chrome, open the link once and use the install button at the right of the address bar (or
+⋮ → Cast, save and share → Install page as app). It then opens from the Dock or Launchpad in its own window and works
+without internet: it keeps a copy of itself (`sw.js`), refreshed whenever it opens online.
 
-Then open http://127.0.0.1:8766/. From `file://` it works too, but Chrome forgets the microphone permission there, so the
-device names only show after Start.
+To run it locally instead, serve the folder (`python3 -m http.server 8766 --bind 127.0.0.1`) and open
+http://127.0.0.1:8766/; it installs from there too. From `file://` it works as well, but Chrome forgets the microphone
+permission there, and it cannot be installed or talk to Threeline.
 
-**As an app, without the server or internet:** with the page open from the server as above, use Chrome's install button
-at the right of the address bar (or ⋮ → Cast, save and share → Install page as app). Thumpbox then opens from the Dock or
-Launchpad in its own window, also with the server stopped and offline: it keeps a copy of itself (`sw.js`). When the
-server runs, the app loads the newest version from it and keeps that. Always use the same address (`127.0.0.1`, port
-8766): another port is another app to Chrome. Not from `file://`: Chrome can only install a page that is served.
+## Settings per song, and Threeline
+
+At the right of the message line:
+- **Save…** writes the board as a `.json` file: every pedal (on or off, knobs, switches) and the level. Not the
+  input and output, the tuner's A or mute.
+- **Open…** loads such a file.
+- **Store for “song”** keeps the board with the song open in [Threeline](https://ubrowz.github.io/threeline/)'s
+  playlist. From then on, opening that song in Threeline loads it here: the shift, the drive, everything.
+
+For that, open Threeline and Thumpbox in the same browser, both from ubrowz.github.io (installed as apps or in tabs).
+Open the song from Threeline's playlist; the button then names it. A song with nothing stored leaves the board as it
+is. Threeline keeps the settings with the playlist entry, so the same song can sound different in another gig's list;
+its Save list… puts them in the playlist file too, and TB ✕ in a row forgets them. The browser passes the messages
+itself (a `BroadcastChannel` named `ubrowz-gig`, the one Tunewarp listens on for its shift), so it works offline.
 
 ## Setup
 
@@ -35,8 +45,8 @@ line output: its own gain and gate crackle on finger noise.
 
 ## The pedals
 
-In a fixed order, like a board: **J-type → compressor → envelope filter → drive → keys → level**. Each has a footswitch (or the
-keys 1–5) with a light. Switching fades over about 10 ms, so it never clicks. Every pedal keeps running while off, so it
+In a fixed order, like a board: **J-type → shift → compressor → envelope filter → drive → keys → level**. Each has a footswitch (or the
+keys 1–6) with a light. Switching fades over about 10 ms, so it never clicks. Every pedal keeps running while off, so it
 comes in already settled.
 
 - **Tuner**, beside the display rather than on the board: the display always shows the note, how far off it is
@@ -48,6 +58,15 @@ comes in already settled.
   - **Amount**: 100% is how a J would differ, up to 150% to exaggerate it, less to tone it down.
   - It stays as loud as the P by itself.
   - The display shows the pickup setting and the string it follows.
+- **Shift**: Tunewarp's pitch shifter as a pedal, so the other pedals work on the shifted bass.
+  - **Shift**: −12…+12 semitones; play in a singer's key with the fingering you know. Double-click for 0.
+  - **Dry**: adds the bass as played, curved like Tunewarp's (halfway is −12 dB). With −12 or +12 it doubles at the
+    octave; +7 gives power-chord-like fifths.
+  - Right after the J-Type, which imitates the pickups and so belongs before any shifting.
+  - At 0 the bass passes straight through. Shifted, it adds Tunewarp's delay: 7–12 ms on average, up to about 30 ms on
+    the lowest notes; DELAY on the display includes it.
+  - The tuner still shows the note as played. The Threeline playlist doesn't reach it (that works with Tunewarp
+    itself, served from the same site).
 - **Comp** (compressor): evens out soft and hard notes and lets long notes ring on.
   - **Sustain**: how much; the threshold goes from −6 to −30 dBFS and the ratio from 1.5:1 to 8:1.
   - **Attack**: 0.5–50 ms; slower lets the pluck through. Release is 250 ms.
@@ -165,6 +184,12 @@ pedals add no delay (only the clean keys' upper partials lag a few ms); the DELA
 - Grit: only harmonics, 52–94 dB clean between them.
 - About as loud as the bass. About 2.4% extra CPU while on; nearly nothing while off.
 
+`tests/shift.js` (E1, A1, D2, G2, D3; shifts −12, −5, −2, −1, +1, +2, +5, +7, +12):
+- The pitch that comes out is within 4 cents of the shift on every note, most within 1.
+- At 0, and with the pedal off at any shift, the output is the input, bit for bit.
+- Dry 50% adds the bass at −12 dB; −12 with Dry 100% puts the octave below 14 dB over the note as played.
+- About 2% extra CPU while it shifts.
+
 ## Tests
 
 Headless Chrome driven over the DevTools protocol from Node 22 (no npm installs):
@@ -172,6 +197,7 @@ Headless Chrome driven over the DevTools protocol from Node 22 (no npm installs)
 ```sh
 cd tests
 node cdp.mjs "$PWD/../index.html" "$(cat pedals.js)"                  # what each pedal does to test signals
+node cdp.mjs "$PWD/../index.html" "$(cat shift.js)"                   # the shift: pitch per note and shift, dry, bypass
 node cdp.mjs "$PWD/../index.html" "$(cat keys.js)"                    # the keys, clean and grit: only the note's harmonics, the hammer
 node cdpmic.mjs "$PWD/../index.html" '<expr>' [w h out.png]           # with Chrome's fake microphone, for the UI
 ```
