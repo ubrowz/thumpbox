@@ -32,10 +32,10 @@
   button,select{font:inherit;color:inherit}
   :focus-visible{outline:2px solid var(--amber);outline-offset:3px}
 
-  /* the unit is drawn at 1420 px wide and scaled to the window (see fit()) */
+  /* the unit is drawn at 1640 px wide and scaled to the window (see fit()) */
   .stage{margin:0 auto}
   .unit{
-    position:relative;width:1420px;transform-origin:0 0;
+    position:relative;width:1640px;transform-origin:0 0;
     border-radius:16px;padding:26px 34px 18px;
     background:linear-gradient(180deg,var(--metal-1) 0%,var(--metal-2) 55%,var(--metal-3) 100%);
     box-shadow:inset 0 1px 0 rgba(255,255,255,.10),inset 0 -2px 0 rgba(0,0,0,.5),0 20px 50px rgba(0,0,0,.55);
@@ -180,7 +180,7 @@
   .pbtn:hover:not(:disabled){border-color:var(--orange);color:#fff}
   .pbtn:disabled{color:#5d6068;cursor:default}
 
-  .help{max-width:1420px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
+  .help{max-width:1640px;margin:18px auto 0;color:var(--print);font-size:13px;text-align:center}
   .help p{margin:4px 0}
   .reqs b{color:#ff8a6a;font-weight:600;display:block}
   .reqs b[hidden]{display:none}
@@ -268,7 +268,7 @@
   <i class="screw tl" aria-hidden="true"></i><i class="screw tr" aria-hidden="true"></i><i class="screw bl" aria-hidden="true"></i><i class="screw br" aria-hidden="true"></i>
 
   <header class="top">
-    <div class="brand"><h1>Thump<span>box</span></h1><div class="print">Bass pedalboard · tuner and six pedals</div></div>
+    <div class="brand"><h1>Thump<span>box</span></h1><div class="print">Bass pedalboard · tuner and seven pedals</div></div>
     <div class="routing">
       <div class="dev"><label class="print" for="inDev">In</label><span class="box"><span class="led" id="inLed"></span><select id="inDev"><option value="">Audio interface (picked on Start)</option></select></span></div>
       <div class="dev" id="outRow"><label class="print" for="outDev">Out</label><span class="box"><span class="led" id="outLed"></span><select id="outDev"><option value="">This computer's output</option></select></span></div>
@@ -301,6 +301,7 @@
           </div>
           <div class="rule"></div>
           <div class="chain" id="chain">
+            <span id="cFlats"><span class="lab">FLATS </span><b id="vFlats">off</b></span>
             <span id="cJ"><span class="lab">J-TYPE </span><b id="vJ">off</b></span>
             <span id="cShift"><span class="lab">SHIFT </span><b id="vShift">off</b></span>
             <span id="cComp"><span class="lab">COMP </span><b id="vComp">off</b></span>
@@ -343,12 +344,12 @@
   <p class="reqs"><b id="reqsWarn" hidden>This browser cannot choose an output, and Thumpbox is untested here.</b>
     Needs Chrome or Edge on a computer, an audio interface with an instrument input (such as the Audient EVO 4) and wired
     headphones. Tested only on a Mac with Chrome and an EVO 4.</p>
-  <p>Keys: <kbd>1</kbd>–<kbd>6</kbd> the footswitches, <kbd>T</kbd> mute to tune, <kbd>C</kbd> power chords, <kbd>G</kbd> grit, <kbd>R</kbd> save the last 6 seconds played as a WAV file, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
+  <p>Keys: <kbd>F</kbd> and <kbd>1</kbd>–<kbd>6</kbd> the footswitches, <kbd>T</kbd> mute to tune, <kbd>C</kbd> power chords, <kbd>G</kbd> grit, <kbd>R</kbd> save the last 6 seconds played as a WAV file, <kbd>Space</kbd> start or stop. Knobs: drag up or down, scroll, arrow keys; double-click for the middle.</p>
   <p>The pedals add no delay of their own; what the display shows is the audio interface and the browser. Nothing is recorded or sent anywhere.</p>
 </div>
 
 <!-- The pedals run on the browser's audio thread, in blocks of 128 samples, one after the other:
-     J-type pickups → shift → compressor → envelope filter → drive → keys → level. The tuner listens to the input before them. -->
+     flats → J-type pickups → shift → compressor → envelope filter → drive → keys → level. The tuner listens to the input before them. -->
 <script type="text/plain" id="fxSrc">
 const TAU = 2 * Math.PI;
 const JT_TAPS = 512, JT_OPENS = [41.2, 55, 73.4, 98];
@@ -594,6 +595,7 @@ class Pedals extends AudioWorkletProcessor {
     const sr = sampleRate;
     this.p = {
       gain: 1, mute: false, chan: -1, ref: 440,
+      flats: { on: false, tone: 50, fade: 50, sustain: 50 },
       jtype: { on: false, tone: 100 },
       shift: { on: false, semis: 0, dry: 0 },
       comp: { on: false, sustain: 50, attack: 50, level: 0 },
@@ -612,6 +614,11 @@ class Pedals extends AudioWorkletProcessor {
     // the clean keys: the same low-passed copy, not distorted but shifted up to its 2nd, 3rd, 4th and 6th harmonic,
     // each a pure partial with its own fade after the hammer
     this.kUp = new UpShifter(sr, [2, 3, 4, 6]); this.kGrit = 0;
+    // flats: a low-pass that a pluck opens and that closes again as the pluck's brightness would die on flatwounds,
+    // and an expander that makes each note fade faster than it does, relative to its own start (see "How the Flats work")
+    this.fF = 0; this.fS = 0; this.fHit = 0; this.fHitR = 1; this.fz1 = 0; this.fz2 = 0;
+    this.fE = 0; this.fEA = onePole(0.002, sr); this.fER = onePole(0.04, sr); this.fPk = 0; this.fPkR = Math.exp(-1 / (6 * sr));
+    this.fG = 1; this.fGK = onePole(0.005, sr); this.fTone = 1100; this.fK = 1; this.fcF = 1100;
     this.rec = new Float32Array(6 * sr); this.recW = 0;   // the last 6 s as played, for R (save a recording)
     // input: which channel has the bass (as in Tunewarp)
     this.live = 0; this.lv = [0, 0]; this.lean = 0; this.hold = 0; this.holdFall = Math.pow(0.01, 128 / (30 * sr));
@@ -627,7 +634,7 @@ class Pedals extends AudioWorkletProcessor {
     this.hpA = 1 / (1 + TAU * 120 / sr); this.hpX = 0; this.hpY = 0; this.hPrev = 0; this.tY = 0;
     this.dcA = 1 / (1 + TAU * 10 / sr); this.dcX = 0; this.dcY = 0;      // the shaper is lopsided (warmer): it makes DC, taken out again
     // each pedal fades in and out over about 10 ms, so a footswitch never clicks
-    this.m = { jtype: 0, shift: 0, comp: 0, env: 0, drive: 0, keys: 0, out: 1 };
+    this.m = { flats: 0, jtype: 0, shift: 0, comp: 0, env: 0, drive: 0, keys: 0, out: 1 };
     this.mK = onePole(0.01, sr);
     this.sh = new PitchShift(sr); this.sMix = 0; this.sDry = 0; this.sDsum = 0; this.sDn = 0;   // the Shift pedal
     this.gS = 1; this.dGS = 1; this.gK = onePole(0.03, sr);
@@ -650,7 +657,11 @@ class Pedals extends AudioWorkletProcessor {
       let s = 0; for (let k = 1; k < 4; k++) if (m.f0 >= JT_OPENS[k] * 0.98) s = k;
       if (s !== this.jCur){ this.jPrev = this.jCur; this.jCur = s; this.jX = 0; }
     }
-    for (const k of ["jtype", "shift", "comp", "env", "drive", "keys"]) if (m[k]) Object.assign(p[k], m[k]);
+    for (const k of ["flats", "jtype", "shift", "comp", "env", "drive", "keys"]) if (m[k]) Object.assign(p[k], m[k]);
+    const fl = p.flats;
+    this.fTone = 350 * Math.pow(10, fl.tone / 100);                         // where it settles: 350 Hz … 3.5 kHz
+    this.fHitR = Math.exp(-1 / (0.02 * Math.pow(25, fl.fade / 100) * sampleRate));   // the pluck's brightness: 20 … 500 ms
+    this.fK = 2 * (1 - fl.sustain / 100);                                    // 100%: as played; 0%: fades three times as fast
     this.sh.r = Math.pow(2, p.shift.semis / 12);
     this.kG = Math.pow(10, p.keys.level / 20); this.kWet = p.keys.blend / 100; this.kBell = p.keys.bell / 100;
     const sr = sampleRate, c = p.comp, e = p.env, d = p.drive, j = p.jtype;
@@ -739,7 +750,7 @@ class Pedals extends AudioWorkletProcessor {
     const src = nch ? inp[Math.min(this.live, nch - 1)] : null;
 
     const m = this.m, mK = this.mK, sr = sampleRate;
-    const tS = p.shift.on ? 1 : 0, sAt = p.shift.semis !== 0 ? 1 : 0, sDryT = Math.pow(p.shift.dry / 100, 2), tK = p.keys.on ? 1 : 0, tJ = p.jtype.on ? 1 : 0, tComp = p.comp.on ? 1 : 0, tEnv = p.env.on ? 1 : 0, tDrive = p.drive.on ? 1 : 0, tOut = p.mute ? 0 : 1;
+    const tF = p.flats.on ? 1 : 0, tS = p.shift.on ? 1 : 0, sAt = p.shift.semis !== 0 ? 1 : 0, sDryT = Math.pow(p.shift.dry / 100, 2), tK = p.keys.on ? 1 : 0, tJ = p.jtype.on ? 1 : 0, tComp = p.comp.on ? 1 : 0, tEnv = p.env.on ? 1 : 0, tDrive = p.drive.on ? 1 : 0, tOut = p.mute ? 0 : 1;
     for (let i = 0; i < n; i++){
       const raw = src ? src[i] : 0;
       const a = Math.abs(raw); if (a > this.peak) this.peak = a;
@@ -747,8 +758,30 @@ class Pedals extends AudioWorkletProcessor {
       this.rec[this.recW] = raw; if (++this.recW === this.rec.length) this.recW = 0;
       let x = raw;
 
-      m.shift += (tS - m.shift) * mK; this.sMix += (sAt - this.sMix) * mK; this.sDry += (sDryT - this.sDry) * mK; m.keys += (tK - m.keys) * mK; m.jtype += (tJ - m.jtype) * mK; m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
+      m.flats += (tF - m.flats) * mK; m.shift += (tS - m.shift) * mK; this.sMix += (sAt - this.sMix) * mK; this.sDry += (sDryT - this.sDry) * mK; m.keys += (tK - m.keys) * mK; m.jtype += (tJ - m.jtype) * mK; m.comp += (tComp - m.comp) * mK; m.env += (tEnv - m.env) * mK; m.drive += (tDrive - m.drive) * mK; m.out += (tOut - m.out) * mK;
 
+      // flats: always running (it is cheap), so it comes in settled
+      {
+        // the pluck: a quick follower jumping well above a slow one (as the keys' hammer)
+        const ax = Math.abs(x);
+        this.fF += (ax - this.fF) * (ax > this.fF ? this.kFA : this.kFR);
+        this.fS += (this.fF - this.fS) * (this.fF > this.fS ? this.kSA : this.kSR);
+        const rise = this.fF > 0.004 ? Math.max(0, 1 - 1.25 * this.fS / this.fF) : 0;
+        this.fHit = Math.max(this.fHit * this.fHitR, Math.min(1, 2 * rise));
+        // the low-pass: open to four times the tone at the pluck, closing back to it (state-variable, Q 0.6)
+        this.fcF = Math.min(0.42 * sr, this.fTone * (1 + 3 * this.fHit));
+        const gg = Math.tan(Math.PI * this.fcF / sr), k = 1 / 0.6;
+        const a1 = 1 / (1 + gg * (gg + k)), a2 = gg * a1, a3 = gg * a2;
+        const v3 = x - this.fz2, v1 = a1 * this.fz1 + a2 * v3, v2 = this.fz2 + a2 * this.fz1 + a3 * v3;
+        this.fz1 = 2 * v1 - this.fz1; this.fz2 = 2 * v2 - this.fz2;
+        // the sustain: the note's level against its peak since the pluck, raised to fK, so its fade in dB is 1 + fK times as steep
+        const av = Math.abs(v2);
+        this.fE += (av - this.fE) * (av > this.fE ? this.fEA : this.fER);
+        this.fPk = rise > 0.4 ? this.fE : Math.max(this.fE, this.fPk * this.fPkR);
+        const gT = this.fK > 0 && this.fPk > 1e-6 ? Math.max(1e-3, Math.pow(Math.min(1, this.fE / this.fPk), this.fK)) : 1;
+        this.fG += (gT - this.fG) * this.fGK;
+        x += (v2 * this.fG - x) * m.flats;
+      }
       // J-type: the filter bank, the tone knob, the level
       {
         const B = this.jBuf, T = JT_TAPS, w = this.jW, base = w + T;
@@ -829,7 +862,7 @@ class Pedals extends AudioWorkletProcessor {
 
     this.tell += n;
     if (this.tell >= sr / 20){
-      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, gr: this.grMax, fc: this.fc, jStr: this.jCur, sDelay: this.sDn ? this.sDsum / this.sDn / sr : 0, live: this.live, nch });
+      this.port.postMessage({ peak: this.peak, outPeak: this.opk, over: this.over, gr: this.grMax, fc: this.fc, fcF: this.fcF, jStr: this.jCur, sDelay: this.sDn ? this.sDsum / this.sDn / sr : 0, live: this.live, nch });
       this.tell = 0; this.peak = 0; this.opk = 0; this.over = false; this.grMax = 0; this.sDsum = 0; this.sDn = 0;
     }
     return true;
@@ -848,6 +881,7 @@ const signed = v => v > 0 ? "+" + v : v < 0 ? "−" + -v : "0";
 const K = { set: "thumpbox-settings", out: "thumpbox-output", input: "thumpbox-input" };
 const DEFAULTS = {
   vol: 50, ref: 440, mute: false,
+  flats: { on: false, tone: 50, fade: 50, sustain: 50 },
   jtype: { on: false, pickup: 50, tone: 100, amount: 100 },
   shift: { on: false, semis: 0, dry: 0 },
   comp: { on: false, sustain: 50, attack: 50, level: 0 },
@@ -859,7 +893,7 @@ const S = structuredClone(DEFAULTS);
 try {
   const saved = JSON.parse(localStorage.getItem(K.set) || "{}");
   for (const k of ["vol", "ref", "mute"]) if (typeof saved[k] === typeof S[k]) S[k] = saved[k];
-  for (const k of ["jtype", "shift", "comp", "env", "drive", "keys"]) if (saved[k]) for (const j in S[k]) if (typeof saved[k][j] === typeof S[k][j]) S[k][j] = saved[k][j];
+  for (const k of ["flats", "jtype", "shift", "comp", "env", "drive", "keys"]) if (saved[k]) for (const j in S[k]) if (typeof saved[k][j] === typeof S[k][j]) S[k][j] = saved[k][j];
 } catch(e){}
 const save = () => localStorage.setItem(K.set, JSON.stringify(S));
 let run = null;                                            // { ctx, stream, node, an, buf, timer, … }
@@ -867,7 +901,7 @@ let run = null;                                            // { ctx, stream, nod
 const gainOf = vol => 4 * Math.pow(vol / 100, 2);          // halfway is as loud as it comes in, the top 4× (+12 dB)
 function send(){
   if (!run) return;
-  run.node.port.postMessage({ gain: gainOf(S.vol), mute: S.mute, ref: S.ref, jtype: S.jtype, shift: S.shift, jfir: jDesignFor(run.ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, keys: S.keys });
+  run.node.port.postMessage({ gain: gainOf(S.vol), mute: S.mute, ref: S.ref, flats: S.flats, jtype: S.jtype, shift: S.shift, jfir: jDesignFor(run.ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, keys: S.keys });
 }
 
 /* ---------- the J-type's filters ---------- */
@@ -965,9 +999,9 @@ function jDesignFor(sr){
 function fit(){
   const unit = $("#unit"), stage = $("#stage");
   if (innerWidth < 760){ unit.style.transform = ""; stage.style.width = stage.style.height = ""; return; }
-  const k = Math.min(1, (document.documentElement.clientWidth - 32) / 1420);
+  const k = Math.min(1, (document.documentElement.clientWidth - 32) / 1640);
   unit.style.transform = k < 1 ? `scale(${k})` : "";
-  stage.style.width = 1420 * k + "px";
+  stage.style.width = 1640 * k + "px";
   stage.style.height = unit.offsetHeight * k + "px";
 }
 addEventListener("resize", fit);
@@ -1041,7 +1075,17 @@ REFRESH.push(makeKnob($("#master"), {
 const pct = v => v + "%";
 // the pickup knob: one pickup full, the other turned down, as on a J
 const pickupName = v => v === 0 ? "neck" : v === 100 ? "bridge" : v === 50 ? "both" : v < 50 ? "N + B " + 2 * v + "%" : "N " + (200 - 2 * v) + "% + B";
+const hz = v => v >= 1000 ? (v / 1000).toFixed(1) + " kHz" : Math.round(v) + " Hz";
 const PEDALS = [
+  { id: "flats", name: "Flats", sub: "flatwound strings", key: "f",
+    knobs: [
+      { k: "tone", label: "Tone", min: 0, max: 100, step: 1, rest: 50, fmt: v => hz(350 * Math.pow(10, v / 100)),
+        title: "Where the sound settles after the pluck: lower is darker and thumpier" },
+      { k: "fade", label: "Fade", min: 0, max: 100, step: 1, rest: 50, fmt: v => { const ms = 20 * Math.pow(25, v / 100); return (ms < 100 ? Math.round(ms) : Math.round(ms / 10) * 10) + " ms"; },
+        title: "How long the brightness of a pluck lasts before it settles" },
+      { k: "sustain", label: "Sustain", min: 0, max: 100, step: 1, rest: 50, fmt: pct,
+        title: "How long notes ring: 100% as played, lower dies sooner, as flatwounds do" },
+    ], note: "Roundwounds made to sound like flats: a pluck's brightness dies fast, the note is shorter and rounder. Before the other pedals, like strings." },
   { id: "jtype", name: "J-Type", sub: "jazz-style pickups", key: "1",
     knobs: [
       { k: "pickup", label: "Pickup", min: 0, max: 100, step: 1, rest: 50, fmt: v => pickupName(v),
@@ -1100,12 +1144,12 @@ for (const pd of PEDALS){
   el.setAttribute("aria-label", pd.name.replace(/<[^>]+>/g, ""));
   el.innerHTML = `<div class="plate"><h2>${pd.name}</h2><span class="sub">${pd.sub}</span></div><div class="knobs"></div>
     <div class="stomp"><i class="pled" aria-hidden="true"></i>
-      <button class="foot" aria-pressed="false" aria-label="Switch ${pd.id} on or off" title="Footswitch (${pd.key})"><span></span></button>
-      <span class="key">${pd.key}</span></div>`;
+      <button class="foot" aria-pressed="false" aria-label="Switch ${pd.id} on or off" title="Footswitch (${pd.key.toUpperCase()})"><span></span></button>
+      <span class="key">${pd.key.toUpperCase()}</span></div>`;
   const kn = el.querySelector(".knobs");
   for (const c of pd.knobs){
     const obj = S[pd.id];
-    REFRESH.push(makeKnob(kn, { ...c, get: () => S[pd.id][c.k], set: v => { S[pd.id][c.k] = v; save(); send(); if (pd.id === "jtype") showChain(); } }));
+    REFRESH.push(makeKnob(kn, { ...c, get: () => S[pd.id][c.k], set: v => { S[pd.id][c.k] = v; save(); send(); if (pd.id === "jtype" || pd.id === "flats") showChain(); } }));
   }
   if (pd.note){ const nt = document.createElement("div"); nt.className = "note"; nt.textContent = pd.note; kn.after(nt); }
   if (pd.toggles){
@@ -1134,6 +1178,7 @@ $("#refV").textContent = S.ref;
 // the bottom line of the display: what each pedal is doing
 function showChain(live){
   const set = (id, on, text) => { $("#c" + id).classList.toggle("off", !on); $("#v" + id).textContent = on ? text : "off"; };
+  set("Flats", S.flats.on, live && run && live.fcF ? hz(live.fcF) : hz(350 * Math.pow(10, S.flats.tone / 100)));
   set("Shift", S.shift.on, S.shift.semis === 0 ? "0" : signed(S.shift.semis));
   set("J", S.jtype.on, pickupName(S.jtype.pickup) + (live && run && live.jStr !== undefined ? " · " + ["E", "A", "D", "G", "–"][live.jStr] : ""));
   set("Comp", S.comp.on, live && run ? (live.gr >= 0.5 ? "−" + live.gr.toFixed(0) + " dB" : "0 dB") : "on");
@@ -1147,7 +1192,7 @@ function showChain(live){
 
 document.addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.tagName === "SELECT" || e.target.tagName === "INPUT") return;
-  const pd = PEDALS.find(p => p.key === e.key), tg = PEDALS.flatMap(p => p.toggles || []).find(t => t.key === e.key.toLowerCase());
+  const pd = PEDALS.find(p => p.key === e.key.toLowerCase()), tg = PEDALS.flatMap(p => p.toggles || []).find(t => t.key === e.key.toLowerCase());
   if (pd){ setOn(pd.id, !isOn(pd.id)); e.preventDefault(); }
   else if (e.key.toLowerCase() === "t"){ setOn("tuner", !S.mute); e.preventDefault(); }
   else if (e.key.toLowerCase() === "r"){ if (run) run.node.port.postMessage({ grab: true }); else msg("Press Start first: R saves the last 6 seconds you played.", true); e.preventDefault(); }
@@ -1176,12 +1221,13 @@ function saveWav(x, sr){
 /* ---------- settings per song: files, and Threeline's playlist ---------- */
 
 // A preset is the board: every pedal (on or off, knobs, switches) and the level. Not the devices, the tuner's A or mute.
-const PRESET_PARTS = ["jtype", "shift", "comp", "env", "drive", "keys"];
+const PRESET_PARTS = ["flats", "jtype", "shift", "comp", "env", "drive", "keys"];
 const presetOf = () => ({ thumpboxPreset: 1, vol: S.vol, ...Object.fromEntries(PRESET_PARTS.map(k => [k, { ...S[k] }])) });
 function applyPreset(o){
   if (!o || o.thumpboxPreset !== 1) throw new Error("not Thumpbox settings");
   if (typeof o.vol === "number" && o.vol >= 0 && o.vol <= 100) S.vol = o.vol;
-  for (const k of PRESET_PARTS) if (o[k]) for (const j in S[k]) if (typeof o[k][j] === typeof S[k][j]) S[k][j] = o[k][j];
+  // a part the board does not have (one stored before that pedal existed) goes back to its default: off
+  for (const k of PRESET_PARTS){ S[k] = structuredClone(DEFAULTS[k]); if (o[k]) for (const j in S[k]) if (typeof o[k][j] === typeof S[k][j]) S[k][j] = o[k][j]; }
   save(); send();
   REFRESH.forEach(f => f());
   PEDALS.forEach(pd => showPedal(pd.id));
@@ -1409,7 +1455,7 @@ async function start(){
   const node = new AudioWorkletNode(ctx, "thumpbox-pedals", {
     numberOfInputs: 1, numberOfOutputs: 2, outputChannelCount: [1, 1],
     channelCount: 2, channelCountMode: "explicit", channelInterpretation: "discrete",
-    processorOptions: { gain: gainOf(S.vol), mute: S.mute, ref: S.ref, jtype: S.jtype, shift: S.shift, jfir: jDesignFor(ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, keys: S.keys },
+    processorOptions: { gain: gainOf(S.vol), mute: S.mute, ref: S.ref, flats: S.flats, jtype: S.jtype, shift: S.shift, jfir: jDesignFor(ctx.sampleRate), comp: S.comp, env: S.env, drive: S.drive, keys: S.keys },
   });
   node.onprocessorerror = e => { console.error("Thumpbox pedals stopped:", e); msg("The pedals stopped with an error on the audio thread. Please tell what the console says (⌥⌘J).", true); };
   src.connect(node);
@@ -1426,7 +1472,7 @@ async function start(){
     const d = e.data;
     if (d.grab){ saveWav(d.grab, d.sr); return; }
     run.peak = Math.max(run.peak, d.peak); run.outPeak = Math.max(run.outPeak, d.outPeak || 0); run.over = run.over || !!d.over;
-    run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc; run.jStr = d.jStr; run.sDelay = d.sDelay || 0;
+    run.gr = Math.max(run.gr, d.gr || 0); run.fc = d.fc; run.fcF = d.fcF; run.jStr = d.jStr; run.sDelay = d.sDelay || 0;
   };
   run.timer = setInterval(tick, 50);
   track.addEventListener("ended", () => { if (run && run.stream === stream){ stop(); msg("The input went away. Pick it again and Start.", true); } });
@@ -1498,7 +1544,7 @@ function tick(){
   if (!st) return;
   meter("#mIn", "#clipIn", meterState.in, st.peak, st.peak >= 0.99);
   meter("#mOut", "#clipOut", meterState.out, st.outPeak, st.over);
-  showChain({ gr: st.gr, fc: st.fc, jStr: st.jStr });
+  showChain({ gr: st.gr, fc: st.fc, fcF: st.fcF, jStr: st.jStr });
   st.peak = 0; st.outPeak = 0; st.over = false; st.gr = 0;
   const sd = S.shift.on && S.shift.semis !== 0 ? st.sDelay || 0 : 0, ms = Math.round((st.chain + sd) * 1000);
   $("#delay").textContent = ms + " ms";

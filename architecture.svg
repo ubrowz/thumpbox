@@ -71,29 +71,32 @@
     <text x="374" y="123" font-size="14" font-weight="700" fill="#F2F3F5">Thumpbox in Chrome</text>
     <text x="530" y="123" font-size="12" fill="#A3ABB8">one AudioWorklet, every pedal per sample</text>
 
-    <!-- the chain: J-Type keeps the note as played (cream); from Shift on, the processed sound (orange) -->
+    <!-- the chain: Flats and J-Type keep the note as played (cream); from Shift on, the processed sound (orange) -->
     <g font-size="12" font-weight="700" text-anchor="middle">
-      <rect x="346" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#F2EDE4" stroke-width="1.5"/>
-      <text x="382" y="164" fill="#F2EDE4">J-Type</text><text x="382" y="179" font-size="10" font-weight="400" fill="#A3ABB8">pickups</text>
-      <rect x="428" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
-      <text x="464" y="164" fill="#E0885A">Shift</text><text x="464" y="179" font-size="10" font-weight="400" fill="#A3ABB8">±12 semis</text>
-      <rect x="510" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
-      <text x="546" y="164" fill="#E0885A">Comp</text><text x="546" y="179" font-size="10" font-weight="400" fill="#A3ABB8">sustain</text>
-      <rect x="592" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
-      <text x="628" y="164" fill="#E0885A">Envelope</text><text x="628" y="179" font-size="10" font-weight="400" fill="#A3ABB8">auto-wah</text>
-      <rect x="674" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
-      <text x="710" y="164" fill="#E0885A">Drive</text><text x="710" y="179" font-size="10" font-weight="400" fill="#A3ABB8">clean blend</text>
-      <rect x="756" y="146" width="72" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
-      <text x="792" y="164" fill="#E0885A">Keys</text><text x="792" y="179" font-size="10" font-weight="400" fill="#A3ABB8">e-piano</text>
-      <rect x="838" y="146" width="76" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
-      <text x="876" y="164" fill="#E0885A">Level</text><text x="876" y="179" font-size="10" font-weight="400" fill="#A3ABB8">soft limit</text>
+      <rect x="346" y="146" width="62" height="40" rx="8" fill="#0E1015" stroke="#F2EDE4" stroke-width="1.5"/>
+      <text x="377" y="164" fill="#F2EDE4">Flats</text><text x="377" y="179" font-size="10" font-weight="400" fill="#A3ABB8">strings</text>
+      <rect x="416" y="146" width="62" height="40" rx="8" fill="#0E1015" stroke="#F2EDE4" stroke-width="1.5"/>
+      <text x="447" y="164" fill="#F2EDE4">J-Type</text><text x="447" y="179" font-size="10" font-weight="400" fill="#A3ABB8">pickups</text>
+      <rect x="486" y="146" width="62" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="517" y="164" fill="#E0885A">Shift</text><text x="517" y="179" font-size="10" font-weight="400" fill="#A3ABB8">±12 semis</text>
+      <rect x="556" y="146" width="62" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="587" y="164" fill="#E0885A">Comp</text><text x="587" y="179" font-size="10" font-weight="400" fill="#A3ABB8">sustain</text>
+      <rect x="626" y="146" width="62" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="657" y="164" fill="#E0885A">Envelope</text><text x="657" y="179" font-size="10" font-weight="400" fill="#A3ABB8">auto-wah</text>
+      <rect x="696" y="146" width="62" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="727" y="164" fill="#E0885A">Drive</text><text x="727" y="179" font-size="10" font-weight="400" fill="#A3ABB8">clean blend</text>
+      <rect x="766" y="146" width="62" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="797" y="164" fill="#E0885A">Keys</text><text x="797" y="179" font-size="10" font-weight="400" fill="#A3ABB8">e-piano</text>
+      <rect x="836" y="146" width="62" height="40" rx="8" fill="#0E1015" stroke="#E0885A" stroke-width="1.5"/>
+      <text x="867" y="164" fill="#E0885A">Level</text><text x="867" y="179" font-size="10" font-weight="400" fill="#A3ABB8">soft limit</text>
     </g>
     <g stroke-width="2.5" fill="none">
-      <path d="M418,166 L426,166" stroke="#E0885A"/>
-      <path d="M500,166 L508,166" stroke="#E0885A"/>
-      <path d="M582,166 L590,166" stroke="#E0885A"/>
-      <path d="M664,166 L672,166" stroke="#E0885A"/>
-      <path d="M746,166 L754,166" stroke="#E0885A"/>
+      <path d="M408,166 L416,166" stroke="#F2EDE4"/>
+      <path d="M478,166 L486,166" stroke="#E0885A"/>
+      <path d="M548,166 L556,166" stroke="#E0885A"/>
+      <path d="M618,166 L626,166" stroke="#E0885A"/>
+      <path d="M688,166 L696,166" stroke="#E0885A"/>
+      <path d="M758,166 L766,166" stroke="#E0885A"/>
       <path d="M828,166 L836,166" stroke="#E0885A"/>
     </g>
 
@@ -179,6 +182,6 @@
     <text x="272" y="588" fill="#E0885A">the bass through the pedals</text>
     <line x1="480" y1="584" x2="512" y2="584" stroke="#F5C542" stroke-width="4" stroke-linecap="round"/>
     <text x="522" y="588" fill="#F5C542">settings</text>
-    <text x="30" y="616" fill="#A3ABB8">The J-Type comes first: it imitates the pickups, so it belongs before any shifting. The tuner hears the bass before the pedals.</text>
+    <text x="30" y="616" fill="#A3ABB8">Flats and J-Type come first: they imitate the strings and pickups, so belong before any shifting. The tuner hears the bass as played.</text>
   </g>
 </svg>

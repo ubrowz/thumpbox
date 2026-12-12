@@ -72,6 +72,25 @@
   let dc = 0; for (const v of seg(dr.out, 1, 4)) dc += v; dc /= 3 * sr;
   res.push(`drive: harmonics above 300 Hz ${db(hi(dr.out) / lo(dr.out))} dB against the fundamental (sine in: ${db(hi(sine) / lo(sine))} dB) · fundamental ${db(lo(dr.out) / lo(sine))} dB · DC ${dc.toExponential(1)} · finite ${finite(dr.out)}`);
 
+  // flats: a bright roundwound-like A1 (60 harmonics, the higher the quicker they fade), plucked twice.
+  // Brightness right at the pluck and half a second on; how far the note has faded 1.2 s in; the fundamental kept
+  const rw = new Float32Array(input.length);
+  for (const t0 of [0.2, 3.2]){
+    const i0 = Math.round(t0 * sr);
+    for (let i = i0; i < Math.min(rw.length, i0 + 2.8 * sr); i++){
+      const t = (i - i0) / sr; let v = 0;
+      for (let h = 1; h <= 60; h++) v += Math.sin(2 * Math.PI * 55 * h * t) / h * Math.exp(-t * (0.8 + 0.12 * h));
+      rw[i] += 0.3 * v;
+    }
+  }
+  const brt = (x, t, d) => db(band(seg(x, t, d), 800, 5000) / band(seg(x, t, d), 40, 300));
+  const tail = x => db(rms(seg(x, 1.4, 0.3)) / rms(seg(x, 0.25, 0.15)));
+  const fund = (x, t) => db(band(seg(x, t, 0.3), 40, 70));
+  for (const [nm, f] of [["defaults", { tone: 50, fade: 50, sustain: 50 }], ["sustain 100%", { tone: 50, fade: 50, sustain: 100 }], ["tone 0%, fade 0%, sustain 0%", { tone: 0, fade: 0, sustain: 0 }]]){
+    const fl = await render({ flats: { on: true, ...f } }, rw);
+    res.push(`flats ${nm}: brightness at the pluck ${brt(rw, 0.2, 0.05)} → ${brt(fl.out, 0.2, 0.05)} dB, 0.5 s on ${brt(rw, 0.7, 0.1)} → ${brt(fl.out, 0.7, 0.1)} dB · 1.2 s in ${tail(rw)} → ${tail(fl.out)} dB against the start · fundamental ${fund(rw, 0.25)} → ${fund(fl.out, 0.25)} dB, second pluck ${fund(rw, 3.25)} → ${fund(fl.out, 3.25)} dB · finite ${finite(fl.out)} · ${(fl.ms / secs / 10).toFixed(2)}% CPU`);
+  }
+
   // J-type: a note's harmonics, each against the input (Goertzel over 2 s), for the pickup at neck, both, bridge
   const goertzel = (x, f) => { const w = 2 * Math.PI * f / sr, c = 2 * Math.cos(w); let s1 = 0, s2 = 0;
     for (const v of x){ const s0 = v + c * s1 - s2; s2 = s1; s1 = s0; } return Math.sqrt(s1 * s1 + s2 * s2 - c * s1 * s2); };
@@ -89,7 +108,7 @@
   res.push(`j-type both, before any note (averaged), on the bass notes: ${db(rms(seg(jb.out, 0.2, 5)) / rms(seg(input, 0.2, 5)))} dB overall · peak ${peak(jb.out).toFixed(2)} (in ${peak(input).toFixed(2)}) · ${(jb.ms / secs / 10).toFixed(2)}% CPU`);
 
   // all at once, turned up
-  const all = await render({ gain: 2, jtype: { on: true, tone: 100 }, jfir: jDesign(100, 150, sr), f0: 41.2, comp: { on: true, sustain: 100, attack: 0, level: 12 }, env: { on: true, sens: 100, reso: 100, blend: 100 }, drive: { on: true, drive: 100, tone: 100, blend: 100 } });
+  const all = await render({ gain: 2, flats: { on: true, tone: 100, fade: 100, sustain: 0 }, jtype: { on: true, tone: 100 }, jfir: jDesign(100, 150, sr), f0: 41.2, comp: { on: true, sustain: 100, attack: 0, level: 12 }, env: { on: true, sens: 100, reso: 100, blend: 100 }, drive: { on: true, drive: 100, tone: 100, blend: 100 } });
   res.push(`all on, everything up: out peak ${peak(all.out).toFixed(2)} (limit 1.0) · finite ${finite(all.out)} · ${(all.ms / secs / 10).toFixed(2)}% CPU`);
 
   const mu = await render({ mute: true });

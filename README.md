@@ -1,12 +1,12 @@
 # Thumpbox
 
-A bass pedalboard in a single HTML page: a tuner and six pedals (J-type pickups, pitch shift, compressor, envelope
-filter, drive and electric keys). Play the bass through an audio interface and hear it through the pedals in the
+A bass pedalboard in a single HTML page: a tuner and seven pedals (flatwound strings, J-type pickups, pitch shift,
+compressor, envelope filter, drive and electric keys). Play the bass through an audio interface and hear it through the pedals in the
 headphones, or send it on to an amp. Each song in a [Threeline](https://ubrowz.github.io/threeline/) playlist can
 carry its own board, which loads when the song opens. A sibling of [Tunewarp](https://github.com/ubrowz/tunewarp), with
 the same panel.
 
-![How Thumpbox fits together: the bass through the EVO 4 and the six pedals and back; Threeline's playlist sending each song's board, and Store for song sending it back](architecture.svg)
+![How Thumpbox fits together: the bass through the EVO 4 and the seven pedals and back; Threeline's playlist sending each song's board, and Store for song sending it back](architecture.svg)
 
 > **Before you try it**
 > - **Chrome or Edge on a computer.** Safari and Firefox cannot choose the output; phones and tablets are untested.
@@ -37,9 +37,9 @@ The same as Tunewarp:
 
 ## The panel
 
-Drawn like a piece of hardware, 1420 px wide and scaled to the window; below 760 px wide the pedals stack two by two.
+Drawn like a piece of hardware, 1640 px wide and scaled to the window; below 760 px wide the pedals stack two by two.
 
-- **Display**: the tuner, and along the bottom each pedal's state (the J-Type's pickup and string, the shift, how much
+- **Display**: the tuner, and along the bottom each pedal's state (where the Flats' filter is, the J-Type's pickup and string, the shift, how much
   the compressor takes off, where the envelope filter is), and the DELAY: the audio interface and the browser, plus
   the shift while it shifts.
 - **Tuner**, beside the display: it shows the note, how far off it is (−50…+50 cents, green within ±3) and its
@@ -50,17 +50,24 @@ Drawn like a piece of hardware, 1420 px wide and scaled to the window; below 760
 - **IN / OUT meters**, with CLIP lights.
 - **The message line**, with **Open…**, **Save…** and **Store for “song”** at its right (see
   [Settings per song](#settings-per-song-and-threeline)).
-- Keys: **1–6** the footswitches, **T** mute, **C** and **G** the Keys' switches, **R** save the last 6 seconds played
+- Keys: **F** and **1–6** the footswitches, **T** mute, **C** and **G** the Keys' switches, **R** save the last 6 seconds played
   (before the pedals) as a WAV file in Downloads, **Space** start or stop. Knobs: drag up or down, scroll, arrow keys;
   double-click for the middle.
 - With two input channels it follows the one being played, as Tunewarp does. Settings are kept in `localStorage`.
 
 ## The pedals
 
-In a fixed order, like a board: **J-Type → Shift → Comp → Envelope → Drive → Keys → Level**. Each has a footswitch
+In a fixed order, like a board: **Flats → J-Type → Shift → Comp → Envelope → Drive → Keys → Level**. Each has a footswitch
 (or its key) with a light. Switching fades over about 10 ms, so it never clicks. While off, a pedal keeps its recent
 input at hand, so it comes in settled.
 
+- **Flats** (F): makes roundwound strings sound like flatwounds (see [below](#how-the-flats-work)). First, because
+  it stands in for the strings.
+  - **Tone**: where the sound settles after the pluck, 350 Hz–3.5 kHz (1.1 kHz at the middle); lower is darker.
+  - **Fade**: how long the pluck's brightness lasts, 20–500 ms (100 ms at the middle).
+  - **Sustain**: how long notes ring. 100% is as played; 50% makes a note fade twice as fast, 0% three times as fast.
+  - It cannot take out the squeak of a finger sliding on roundwounds, only soften it with the rest of the highs; and
+    the strings still feel like roundwounds.
 - **J-Type** (1): makes a Precision bass sound like a Jazz bass's two single coils, per string (see
   [below](#how-the-j-type-works)).
   - **Pickup**: neck … both … bridge, like a J's two volume knobs: one stays full, the other is turned down.
@@ -100,6 +107,7 @@ A **board** is every pedal (on or off, its knobs and switches) and the level. No
 or mute.
 
 - **Save…** writes the board as a `.json` file; **Open…** loads one.
+- A board saved before the Flats pedal existed switches it off when it loads.
 - **Store for “song”** keeps the board with the song open in Threeline's playlist. From then on, opening that song in
   Threeline (or reaching it with `n`) loads it here: the shift, the drive, everything.
 
@@ -122,8 +130,23 @@ page sends it the settings; it sends back the meters and what the display shows.
 played, for the tuner (a 1 kHz low-pass and an analyser on the page).
 
 The pedals add no delay of their own, except the Shift while it shifts and the clean Keys' upper partials (a few ms).
-CPU: about 2.7% with the first four effects on (the J-Type's filters are most of it), the Shift about 2% more while it
-shifts, the Keys about 2.4% more; a pedal that is off costs next to nothing.
+CPU: about 2.7% with the J-Type, Comp, Envelope and Drive on (the J-Type's filters are most of it), the Shift about
+2% more while it shifts, the Keys about 2.4% more. The Flats costs about 0.2% and always runs; any other pedal that is
+off costs next to nothing.
+
+### How the Flats work
+
+Flatwounds sound darker than roundwounds in three ways: fewer high overtones, highs that die within a fraction of a
+second of the pluck, and a shorter note. The pedal imitates each:
+- A pluck is the level jumping up: a quick follower well above a slow one, as for the Keys' hammer.
+- A 2-pole low-pass (state-variable, Q 0.6, no peak) opens to four times **Tone** at the pluck and closes back to it
+  over **Fade**. So the pluck keeps its edge and the note settles round.
+- The sustain: the note's level against its peak since the pluck, raised to a power (0 at 100%, 2 at 0%), is the
+  gain. A note that fades 10 dB in a second then fades 20 dB (at 50%) or 30 dB (at 0%), whatever its loudness, and the
+  pluck itself is untouched. Without a new pluck (a hammer-on) the note keeps fading from the last one.
+
+Recording the same bass with both kinds of strings, and fitting the filter to the difference, would get closer. The
+settings here are a starting point to tune by ear.
 
 ### How the Shift works
 
@@ -206,6 +229,16 @@ per harmonic to ±3 dB, and it was hard to hear.
 
   "Both" scoops harmonics 7–12 (on the E string, about 290–500 Hz). "Bridge" thins out the fundamental and lifts
   harmonics 4–6. On bass notes it comes out as loud as it went in.
+- **Flats**, a bright synthetic A1 (60 harmonics, the higher ones fading faster), plucked:
+
+  | | brightness at the pluck | half a second on | level 1.2 s in | fundamental |
+  |---|---|---|---|---|
+  | defaults | −0.7 dB | −2.9 dB | −9 dB | −1.9 dB |
+  | Sustain 100% | −0.7 dB | −2.9 dB | 0 dB | 0 dB |
+  | Tone, Fade, Sustain 0% | −6.2 dB | −12.1 dB | −17 dB | −4.2 dB |
+
+  Brightness is 0.8–5 kHz against 40–300 Hz, each against the input. The note's own fade 1.2 s in was −10.7 dB; with
+  the defaults it is −19.7 dB. The fundamental is lower only because the note fades sooner.
 - **Everything at full**: the output stays within the limit, nothing breaks.
 - **Tuner mute**: silence after the fade.
 
@@ -232,7 +265,7 @@ Headless Chrome driven over the DevTools protocol from Node 22 (no npm installs)
 
 ```sh
 cd tests
-node cdp.mjs "$PWD/../index.html" "$(cat pedals.js)"                  # what each pedal does to test signals
+node cdp.mjs "$PWD/../index.html" "$(cat pedals.js)"                  # what each pedal does to test signals, Flats included
 node cdp.mjs "$PWD/../index.html" "$(cat shift.js)"                   # the shift: pitch per note and shift, dry, bypass
 node cdp.mjs "$PWD/../index.html" "$(cat keys.js)"                    # the keys, clean and grit: only the note's harmonics, the hammer
 node cdpmic.mjs "$PWD/../index.html" '<expr>' [w h out.png]           # with Chrome's fake microphone, for the UI
