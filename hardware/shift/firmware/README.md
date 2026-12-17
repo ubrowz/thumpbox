@@ -7,6 +7,40 @@ Thumpbox's pitch shifter, giving the same samples as the page (see `../README.md
 > builds with Arm GNU Toolchain 16.2 and fits, and the shared code is tested on the desktop. The first steps on the
 > board are below.
 
+## What to buy
+
+Nothing is bought yet; this is the list as of December 2026.
+
+| | Item | Notes |
+|---|---|---|
+| 1 | **[Daisy Seed3 Pedal Dev Kit](https://daisy.audio/products/seed3-development-kit-pedal)** | About €228 incl. VAT, shipped from the Netherlands. In the box: the dev board, **a Seed3**, **a 9 V centre-negative power supply**, **a USB-C cable**, 2 footswitches, 6 rubber feet. The board comes assembled, the Seed3 soldered on and small knobs on the pots. The footswitches plug into two 2-pin connectors (FSW_1, FSW_2), so they go on cables, anywhere on the lid. |
+| 2 | **Enclosure: Hammond [1590Z150](https://www.hammfg.com/part/1590Z150)** | The board is 197 × 100 mm. That rules out the usual pedal boxes: the 1590BB is far too small, and the 1590DD takes boards up to about 178 mm. The 1590Z150 is 221 × 121 × 81 mm, for boards up to about 206.7 × 105.8 mm ([drawing](https://www.hammfg.com/files/parts/pdf/1590Z150PL.pdf)). Deep: more a small multi-effect than a stompbox. |
+| 3 | **Mounting hardware** | 4 M3 standoffs and screws, for the board's four corner holes (H1–H4). The pots have no threaded bushing, so they cannot hold the board to the lid; the standoffs do. Their length follows from how close under the lid the board has to sit for the pots to come through. |
+| 4 | **Optional: bigger knobs, 3 to 6** | Small ones come on the pots. VR1–VR3 are used. The pots are Alpha RV09 (`RV09AF-40-25K-B10K`, 25 mm shaft): check the shaft (knurled or D) before buying knobs for it. |
+| 5 | **Optional: 2 light pipes (5 mm)** | LED1 (on) and LED2 (the preset's colour) are on the board. They show through holes in the lid if the board sits close under it; otherwise light pipes bring them up. |
+| 6 | **Tools for the box** | Drill, step drill (about 4–20 mm), centre punch, deburring tool or file, masking tape for marking. Holes in the lid for the pots, toggles, footswitches and the two LEDs; in the sides for IN LEFT, the OUT jacks, the power jack, and the Seed3's USB-C. |
+
+**Power:** the kit's own 9 V supply is enough. From a pedalboard supply instead: an isolated 9 V, centre-negative
+outlet with current to spare. Daisy gives the draw only as "firmware dependent"; at least 500 mA is a safety margin,
+not a published figure.
+
+**Also needed, probably already at hand:** a Mac with a USB-C port, for flashing, and two instrument cables.
+
+**No soldering:** the board comes assembled, and the footswitches plug in.
+
+**Reachable from outside:** the Seed3's USB-C (on the board's left edge) is how the firmware goes on and how the
+delay is chosen (see below): give it a hole in the side, or open the box for it. SW4, SW5, the SD card slot and MIDI
+need no holes: FSW2 does the presets.
+
+**Check:**
+1. **Before ordering: whether the kit's Seed3 is the 64 MB one.** The firmware puts its 512 KB buffer in SDRAM. The
+   Seed3 datasheet gives 64 MB as standard, but one shop mentions a version with less memory.
+2. **Before drilling: how the board sits in the 1590Z150.** There is no drill template or recommended box. The jacks
+   are on the board's back edge and the pots on its face, so the board hangs under the lid on the standoffs, with the
+   jacks through the back wall. Measure with the kit in hand. The kit's KiCad files
+   ([Seed3-DevKit-Pedal](https://github.com/daisyaudio/Seed3-DevKit-Pedal)) give the hole positions for a drill
+   template.
+
 ## The controls
 
 | | |
