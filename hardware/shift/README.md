@@ -10,6 +10,7 @@ ported to C++ for a stand-alone pedal, with a test that runs the page's own Java
   of work spreads over several audio blocks (see [The work](#the-work-spread-over-blocks)).
 - `src/ShiftBox.h`: the pedal as a box: ShiftPedal behind a Decoupler, with the bypass around the Decoupler, so off or
   at 0 the bass comes through with no delay (see [The bypass](#the-bypass)). What the firmware uses.
+- `firmware/`: the firmware for the Daisy Seed3 Pedal Dev Kit, around `ShiftBox` (see its README).
 - `test/compare.mjs`: takes `#fxSrc` out of `index.html`, runs it in Node, runs both C++ builds, compares.
 - `test/load.mjs` and `test/decouple.cpp`: the work per sample, and the pedal simulated behind a Decoupler on
   processors of several speeds.

@@ -57,6 +57,22 @@ public:
     return true;
   }
 
+  // main loop: how many samples have come in that are not processed yet
+  uint32_t backlog() const {
+    return wIn_.load(std::memory_order_acquire) - done_.load(std::memory_order_relaxed);
+  }
+
+  // main loop, after something held it up for longer than the delay (writing to flash): drops the input not
+  // processed yet, whose outputs become the input as played, so the process is not left behind. The process misses
+  // those samples: only for when its output is not heard.
+  void resync() {
+    const uint32_t w = wIn_.load(std::memory_order_acquire);
+    uint32_t k = done_.load(std::memory_order_relaxed);
+    if (w - k > uint32_t(CAP)) k = w - uint32_t(CAP);   // older ones are gone anyway
+    for (; k != w; k++) out_[k & (CAP - 1)] = in_[k & (CAP - 1)];
+    done_.store(w, std::memory_order_release);
+  }
+
   int delay() const { return delay_; }
 
 private:
