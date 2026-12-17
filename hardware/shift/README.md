@@ -31,8 +31,8 @@ slide, a dead note, rests, hiss); and three minutes with the shift and the foots
   with `-ffp-contract=off` so the compiler does not fuse multiply-adds that JavaScript rounds twice.
 - The float build rounds differently, so now and then it places a jump a sample or a vibration apart. From there on
   the waves differ, and over a measured stretch the pitch can come out a few cents to some 15 cents off. Shown as a
-  warning only: **the pedal runs the double build** (the STM32H750 on the original Daisy Seed has a double-precision
-  FPU; the Seed3's chip is not named in its documentation, so check that first).
+  warning only: **the pedal runs the double build** (the STM32H750 has a double-precision FPU; see
+  [The board](#the-board-daisy-seed3)).
 - The port keeps one quirk of the original on purpose. When `search` finds no peak, it falls back to the best lag by
   comparing the float it stored with the double it found. That can miss, and `pick` then stays −1: a jump of −4
   samples. In 2–9% of searches, mostly at note onsets and in noisy passages. It sounds fine, which is why it was never
@@ -82,3 +82,23 @@ first thing to measure on it. Two things should help:
 The Decoupler's delay adds to the Shift's own 7–30 ms. It is needed only while the pedal shifts: at 0, or off, the
 pedal could pass the bass around it (not done yet). Without the laptop, the audio interface's and the browser's delay go,
 which is more than this.
+
+## The board: Daisy Seed3
+
+From the [Seed3 datasheet](https://daisy.nyc3.cdn.digitaloceanspaces.com/products/seed3/Daisy_Seed3_datasheet.pdf)
+(v2.1.0) and [ST's page for the chip](https://www.st.com/en/microcontrollers-microprocessors/stm32h750ib.html):
+- **STM32H750**, a Cortex-M7 at 480 MHz, with an FPU that "supports Arm double-precision (IEEE 754 compliant) and
+  single-precision data-processing instructions", so the double build runs in hardware. How much slower double is
+  than float on it (often said to be about half the speed) is still to be measured; if it is, read the delays above
+  one column to the left.
+- **64 MB SDRAM**: the 640 KB of buffers fit easily.
+- **TI TAC5242 codec**, up to 32-bit, 192 kHz.
+- The Seed3's own audio inputs are line level: 20 kΩ, AC-coupled, 3.6 Vpp (about 1 V rms). The
+  [Pedal Dev Kit](https://github.com/daisyaudio/Seed3-DevKit-Pedal) has an **instrument input of 1 MΩ**, buffered by
+  an OPA1652, so the bass can go straight in.
+
+**Build the firmware with `-ffp-contract=off`.** GCC for ARM fuses a multiply and an add into one instruction
+(`VFMA`) by default, which rounds once where the JavaScript rounds twice. The pedal would still work, but it would
+no longer give the page's samples, and the comparison could not vouch for it. Keep the usual `-mfpu=fpv5-d16
+-mfloat-abi=hard`, so the FPU is used rather than software emulation.
+
