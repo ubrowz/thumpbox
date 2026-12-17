@@ -8,12 +8,15 @@ ported to C++ for a stand-alone pedal, with a test that runs the page's own Java
 - `src/ShiftPedal.h`: the pedal around it: the footswitch's 10 ms fade, straight through at 0, **Dry**.
 - `src/Decoupler.h`: runs the pedal in the main loop, a fixed few milliseconds behind the audio interrupt, so a burst
   of work spreads over several audio blocks (see [The work](#the-work-spread-over-blocks)).
+- `src/ShiftBox.h`: the pedal as a box: ShiftPedal behind a Decoupler, with the bypass around the Decoupler, so off or
+  at 0 the bass comes through with no delay (see [The bypass](#the-bypass)). What the firmware uses.
 - `test/compare.mjs`: takes `#fxSrc` out of `index.html`, runs it in Node, runs both C++ builds, compares.
 - `test/load.mjs` and `test/decouple.cpp`: the work per sample, and the pedal simulated behind a Decoupler on
   processors of several speeds.
+- `test/box.mjs` and `test/box.cpp`: the ShiftBox with the footswitch and the shift changing.
 
 ```
-make test                                  # needs a C++17 compiler and Node
+make test                                  # the comparison and the ShiftBox; needs a C++17 compiler and Node
 make test WAVS="take1.wav take2.wav"       # also your own recordings (48 kHz; the R key's WAVs are)
 make load                                  # the work, and the delay the Decoupler needs
 ```
@@ -79,9 +82,29 @@ first thing to measure on it. Two things should help:
 - **Interleave several lags in the inner loop.** Each lag's sum must keep its own order, but different lags are
   independent, so the processor need not wait for one addition before starting the next.
 
-The Decoupler's delay adds to the Shift's own 7–30 ms. It is needed only while the pedal shifts: at 0, or off, the
-pedal could pass the bass around it (not done yet). Without the laptop, the audio interface's and the browser's delay go,
-which is more than this.
+The Decoupler's delay adds to the Shift's own 7–30 ms, but only while it shifts (see [The bypass](#the-bypass)).
+Without the laptop, the audio interface's and the browser's delay go, which is more than this.
+
+## The bypass
+
+Off, or at 0 semitones, the `ShiftBox` passes the bass around the Decoupler: as played, with no delay at all.
+
+Switching between the two paths jumps the sound by the Decoupler's delay. Fading the shift to dry inside the
+Decoupler and then switching to the direct bass would play the bass twice, a few milliseconds apart, for a moment: a
+comb filter, a thin swish. So the footswitch's fade happens in the box instead. It fades between the shifted sound
+out of the Decoupler and the direct bass, over the pedal's 10 ms (the same one-pole curve). For that, the pedal
+inside is always on and always shifting: off, or at 0, it keeps running unheard at the last shift that was not 0. So
+whatever comes out of the Decoupler is fully shifted, and **Dry** is mixed in there, in time with the shift. The fade
+ends exactly at 0 or 1, about 140 ms after a switch (it is inaudible long before), and from there:
+- off or at 0: the output is the input, sample for sample;
+- fully on: the output is the pedal's, the Decoupler's delay later, to the bit.
+
+`make test` checks both over a bass line with the footswitch and the shift changing, at 2400 and 1200 pairs per
+sample. It also checks the switches for clicks: the largest step from one sample to the next near a switch is no
+bigger than anywhere else.
+
+The fade's shape is the only difference from the page, which fades the shift into the bass as played inside the
+pedal. The pedal also costs the same whether it is heard or not, which matters for the budget but not for the sound.
 
 ## The board: Daisy Seed3
 
