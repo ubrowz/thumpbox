@@ -21,6 +21,8 @@ jacks along the back a ridge 2 mm higher. Two parts:
 
 - **The shell**: the top and the four walls in one piece.
   - The board hangs under the top on four printed pillars, at its holes H1–H4.
+  - Engraved round the Shift knob (VR1): its scale, 13 ticks for −6 … +6 semitones over the pot's 280°, noon 0,
+    longer at 0 and ±5 (a fourth). Turn the setting `SCALE` off in `box.py` to leave it out.
   - Through the top: the pots, the LEDs (in short printed tubes, so the light doesn't bleed), the toggles, and the two
     footswitches in front of the board, with ribs under the top round them.
   - In the back wall: OUT RIGHT, OUT LEFT, IN RIGHT, IN LEFT, the power jack and EXPRESSION.

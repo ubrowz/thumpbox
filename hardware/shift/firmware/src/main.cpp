@@ -1,14 +1,16 @@
 // Thumpbox Shift: firmware for the Daisy Seed3 Pedal Dev Kit.
 //
 // The bass into IN LEFT (J2, 1 MΩ instrument input); the pedal out of both OUT jacks.
-//   VR1  Shift   −12 … +12 semitones (snapped; noon is 0)
+//   VR1  Shift   −6 … +6 semitones (snapped; noon is 0), added to SW1
+//   SW1  octave  up: +12, middle: 0, down: −12 (the sum kept within −12 … +12)
 //   VR2  Dry     the bass as played, added (halfway is −12 dB)
 //   VR3  Level   off … +12 dB, noon is as loud as it comes in; past 0.7 rounded off, as on the page
 //   FSW1 on / off
 //   FSW2 tap: the next of 7 stored shifts (presets, for a set list); hold 1 s while off: store Shift and Dry there
 //   SW4 / SW5 (the small buttons): the previous / next preset
 //   LED1 on; LED2 the preset's colour; LED2 blinking red: the pedal came late while heard (see the USB log)
-// After a preset is recalled, VR1 and VR2 take over again only once turned.
+//   LED2 while the shift is turned: goes dark briefly at every semitone, longer at 0, ±5, ±7 and ±12
+// After a preset is recalled, VR1 and VR2 take over again only once turned (VR1, or SW1 once moved).
 //
 // The pedal runs in the main loop behind a Decoupler (ShiftBox.h), SHIFT_DELAY_MS behind the audio interrupt; off, or
 // at 0, the bass goes around it with no delay. Over USB serial it reports every 2 s what the processor manages, to
@@ -23,6 +25,10 @@
 #ifndef SHIFT_DELAY_MS
 #define SHIFT_DELAY_MS 8
 #endif
+
+// SW1 up is +12 and down −12. The kit's own code notes SW1 is "wired opposite from expected": if up turns out to be
+// −12 on the board, set this to true.
+constexpr bool SW1_FLIP = false;
 
 using namespace daisy;
 using namespace daisy::pedal_devkit;
@@ -68,6 +74,10 @@ static bool vr1Free = true, vr2Free = true;
 static bool fsw2Saved = false;
 static uint32_t flashUntil = 0;   // LED2 white after storing
 static uint32_t lateSeen = 0, lateUntil = 0;
+static int knob = 0;                     // VR1's semitones, −6 … +6
+static int octave = 0, sw1Raw = -1;      // SW1: −12, 0, +12; its reading, and since when it has held
+static uint32_t sw1Since = 0;
+static uint32_t tickFrom = 0, tickUntil = 0;   // LED2 dark: a tick at a semitone turned past
 
 // --- the level, in the audio interrupt (as the page: 4·(vol)², smoothed over 30 ms, rounded off past 0.7) ---
 static volatile float levelTarget = 1.f;
@@ -107,12 +117,27 @@ static void Store() {
   flashUntil = System::GetNow() + 300;
 }
 
-static int SemisOf(float v, int was) {
-  // −12 … +12 across the knob, each a step of 1/24; a little hysteresis so it does not flicker between two
-  const float s = v * 24.f - 12.f;
+static int KnobOf(float v, int was) {
+  // −6 … +6 across the knob, each a step of 1/12 (about 21° of its 280°); a little hysteresis so it does not flicker
+  // between two
+  const float s = v * 12.f - 6.f;
   if (fabsf(s - was) < 0.6f) return was;
   int k = int(lroundf(s));
-  return k < -12 ? -12 : k > 12 ? 12 : k;
+  return k < -6 ? -6 : k > 6 ? 6 : k;
+}
+
+static int OctaveOf(int pos) {
+  const int up = SW1_FLIP ? -12 : 12;
+  return pos == Switch3::POS_UP ? up : pos == Switch3::POS_DOWN ? -up : 0;
+}
+
+static int Clamp12(int k) { return k < -12 ? -12 : k > 12 ? 12 : k; }
+
+static void Tick(int k, uint32_t now) {
+  // the shift was turned to k: LED2 goes dark for a moment, longer at the landmarks
+  const bool landmark = k == 0 || k == 5 || k == -5 || k == 7 || k == -7 || k == 12 || k == -12;
+  tickFrom = now;
+  tickUntil = now + (landmark ? 250 : 40);
 }
 
 static void Controls(uint32_t now) {
@@ -122,7 +147,19 @@ static void Controls(uint32_t now) {
   const float v1 = hw.pot[0].Value(), v2 = hw.pot[1].Value(), v3 = hw.pot[2].Value();
   if (!vr1Free && fabsf(v1 - vr1At) > 0.03f) vr1Free = true;
   if (!vr2Free && fabsf(v2 - vr2At) > 0.03f) vr2Free = true;
-  if (vr1Free) { const int k = SemisOf(v1, semis); if (k != semis) { semis = k; changed = true; } }
+  // SW1, once it has held a position for 20 ms (a toggle bounces); moving it frees VR1 too, after a recall
+  const int raw = hw.sw1.Read();
+  if (raw != sw1Raw) { sw1Raw = raw; sw1Since = now; }
+  bool turned = false;
+  if (now - sw1Since >= 20 && OctaveOf(raw) != octave) { octave = OctaveOf(raw); vr1Free = turned = true; }
+  if (vr1Free) {
+    const int k = KnobOf(v1, knob);
+    if (k != knob) { knob = k; turned = true; }
+    if (turned) {
+      const int sh = Clamp12(octave + knob);
+      if (sh != semis) { semis = sh; changed = true; Tick(sh, now); }
+    }
+  }
   if (vr2Free) { const double d = v2 * 100.0; if (fabs(d - dry) > 1.0) { dry = d; changed = true; } }
   const float vol = (v3 > 0.47f && v3 < 0.53f) ? 0.5f : v3;   // noon is exactly as loud as it comes in
   levelTarget = 4.f * vol * vol;
@@ -146,6 +183,7 @@ static void Controls(uint32_t now) {
   static const float rgb[NPRESETS][3] = {{1, 0, 0}, {1, 1, 0}, {0, 1, 0}, {0, 1, 1}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}};
   if (now < flashUntil) hw.led2.Set(1, 1, 1);
   else if (now < lateUntil) hw.led2.Set((now / 100) % 2 ? 1.f : 0.f, 0, 0);
+  else if (now - tickFrom < tickUntil - tickFrom) hw.led2.Set(0, 0, 0);
   else hw.led2.Set(rgb[current][0], rgb[current][1], rgb[current][2]);
   hw.led1.Update();
   hw.led2.Update();
@@ -168,6 +206,9 @@ int main() {
 
   hw.seed.StartLog(false);
   for (int i = 0; i < 100; i++) { hw.UpdateAllControls(); System::Delay(1); }   // let the knobs' readings settle
+  octave = OctaveOf(sw1Raw = hw.sw1.Read());
+  sw1Since = System::GetNow();
+  knob = KnobOf(hw.pot[0].Value(), 0);
   Recall(storage->GetSettings().current % NPRESETS);
   hw.seed.StartAudio(AudioCallback);
 

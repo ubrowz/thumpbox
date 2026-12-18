@@ -17,7 +17,7 @@ Nothing is bought yet; this is the list as of December 2026.
 | 2 | **Enclosure: 3D-printed, from a print service** | [`../enclosure/`](../enclosure/): `box-shell.stl` (the top and walls, one piece) and `box-bottom.stl`, 205.5 × 163.6 × 44 mm, with a raised rail on the right over the MIDI sockets. Upload both to a print service (JLCPCB's JLC3DP, Craftcloud, a local one) in **MJF or SLS nylon (PA12)**: strong enough to stomp on, accurate, and it takes self-tapping screws. Roughly €30–70. **Measure the kit before ordering** (see Check, below). |
 | 3 | **Screws** | 8 × M3 self-tapping screws for plastic, about 8 mm long (e.g. pan head, "for thermoplastics"): 4 hold the board to the pillars under the top, 4 hold the bottom plate (countersunk heads for those 4, if you want them flush). No standoffs: they are printed in. |
 | 4 | **Copper foil tape, about 25 mm wide, a few metres** | Plastic doesn't shield like a metal box, and the kit's 1 MΩ input picks up hum. Line the inside of the top and the walls; run it into the right-hand rail so that it presses against the MIDI sockets' metal shells, which are on the board's ground (pads GND1/GND2 of J1, J10, J11). No soldering. Overlap the strips: the glue doesn't conduct, so press each overlap or fold a little over. |
-| 5 | **Optional: bigger knobs, 3 to 6** | Small ones come on the pots. VR1–VR3 are used. The pots are Alpha RV09AF-40-25K (6 mm knurled shaft, 25 mm from the board); in the printed box 9.5 mm of it stands above the top. |
+| 5 | **Optional: other knobs, 3** | Small ones come on the pots. VR1–VR3 are used. The pots are Alpha RV09AF-40-25K (6 mm knurled shaft, 25 mm from the board); in the printed box 9.5 mm of it stands above the top. For Shift (VR1), a knob with a pointer line, to read the scale engraved round it. Keep the knobs at most about 13 mm across: the pots are 18 mm apart, and a bigger knob on VR2 covers VR1's scale. |
 | 6 | **Tools** | A screwdriver. |
 
 **Or a box of your own** (wood, or a bought metal box): [`../enclosure/template.pdf`](../enclosure/template.pdf) is a
@@ -54,18 +54,19 @@ SW5, the SD card slot and MIDI need no holes: FSW2 does the presets.
 |---|---|
 | **IN LEFT** (J2) | the bass (the kit's 1 MΩ instrument input); IN RIGHT is not used |
 | **OUT LEFT, OUT RIGHT** | the pedal, the same on both |
-| **VR1 Shift** | −12 … +12 semitones, a step per 1/24 of the knob; noon is 0 |
+| **VR1 Shift** | −6 … +6 semitones, a step per 1/12 of the knob (about 21°); noon is 0. Added to SW1; the sum stays within −12 … +12 |
+| **SW1** (the 3-way toggle) | the octave: up +12, middle 0, down −12. If up turns out to be −12, set `SW1_FLIP` in `src/main.cpp` |
 | **VR2 Dry** | the bass as played, added; halfway is −12 dB, as on the page |
 | **VR3 Level** | off … +12 dB; noon (a little either side) is exactly as loud as it comes in; past 0.7 the output is rounded off, as on the page |
 | **FSW1** | on / off |
 | **FSW2** | tap: the next preset. Hold 1 s while the pedal is off: store Shift and Dry in this preset |
 | **SW4, SW5** (the small buttons) | the previous / next preset |
 | **LED1** | on |
-| **LED2** | the preset's colour: red, yellow, green, cyan, blue, magenta, white. White flash: stored. Blinking red: the pedal came late while heard, or a store refused because it was on |
+| **LED2** | the preset's colour: red, yellow, green, cyan, blue, magenta, white. White flash: stored. Blinking red: the pedal came late while heard, or a store refused because it was on. While the shift is turned: dark for a moment at every semitone, longer (a quarter second) at 0, ±5, ±7 and ±12, to count from |
 
 **Presets** are 7 shifts with their Dry, for a set list, kept in flash with the one in use. Out of the box: −2, +2,
 −12 with Dry 100 (an octave below, doubled), −5, +5, +7 with Dry 50 (fifths), +12 with Dry 50. Recalling one sets the
-shift and Dry. VR1 and VR2 then leave it alone until they are turned. Storing writes the flash, which holds the main
+shift and Dry. VR1 and VR2 then leave it alone until they are turned (VR1 also once SW1 is moved). Storing writes the flash, which holds the main
 loop up for up to a few hundred milliseconds, so it is done only while the pedal is off, where that is not heard.
 
 Off, or at 0, the bass goes around the pedal with no delay (`ShiftBox`). Level and the rounding-off apply either way.

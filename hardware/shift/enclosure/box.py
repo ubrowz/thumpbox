@@ -33,6 +33,16 @@ TOGGLE_HOLES = True  # MEASURE: do the toggles' bushings reach the top (H_UNDER 
                      # need their holes, even unused.
 FSW_THREAD = 12.2    # the footswitches' thread (M12); check the kit's
 
+# ---------------------------------------------------------------- the Shift scale, engraved round VR1
+# 13 ticks for the knob's −6 … +6 semitones (SW1 adds the octave), spread over the pot's 280°: noon (0) points to the
+# back, turning clockwise goes up. 0 and ±5 (a fourth) are longer, ±6 end the scale. The pots are 18 mm apart, so
+# the ticks stay within 11 mm: knobs up to about 13 mm across leave them visible and don't cover VR2's.
+SCALE = True
+SCALE_DEG = 280.0    # the pot's rotation (Alpha RV09A: 280° ± 5°)
+SCALE_STEPS = 6      # −6 … +6
+SCALE_R = (7.5, 9.5, 11.0)   # the ticks' inner radius, outer radius, and outer radius of the long ones
+SCALE_W, SCALE_DEPTH = 0.8, 0.5
+
 # ---------------------------------------------------------------- the box
 WALL, TOP, BOTTOM = 3.0, 3.5, 2.5
 H_UNDER = 12.0       # the board's top face to the underside of the top: the pots' shafts stand 25 - 12 - 3.5 = 9.5
@@ -184,6 +194,14 @@ def shell():
         cuts.append(cyl(bx(x), by(y), Z_PCB + LED_TOP, Z_TOP + 1, 2.6))
     for X in FSW_X:
         cuts.append(cyl(X, FSW_Y, Z_UNDER - 9, Z_TOP + 1, FSW_THREAD / 2))
+    if SCALE:
+        X, Y = bx(POTS[0][0]), by(POTS[0][1])
+        r0, r1, r2 = SCALE_R
+        for k in range(-SCALE_STEPS, SCALE_STEPS + 1):
+            long_ = k == 0 or abs(k) == 5 or abs(k) == SCALE_STEPS
+            tick = box(-SCALE_W / 2, r0, Z_TOP - SCALE_DEPTH, SCALE_W / 2, r2 if long_ else r1, Z_TOP + 1)
+            # noon along +Y (the back), clockwise seen from above
+            cuts.append(tick.rotate((0, 0, -k * SCALE_DEG / (2 * SCALE_STEPS))).translate((X, Y, 0)))
     # the back wall: the jacks (10 mm: a plug's 6.35 mm sleeve with room) and the power jack (10.5 mm)
     for x in JACKS:
         cuts.append(hcyl_y(bx(x), D - WALL - 1, D + 1, Z_PCB + JACK_AXIS, 5.0))
